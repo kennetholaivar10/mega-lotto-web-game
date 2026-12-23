@@ -1663,6 +1663,8 @@
         let selectedVoice = null, ballPool = [], isShuffling = false;
         let shuffleInterval = null, shuffleTimeout = null;
         let currentShuffleTarget = null, lastAnimatedNum = null, audioCtx = null;
+        // The preview ball always holds the latest preview; the draw overlay shows the number once called.
+        let previewNumber = null;
 
         const els = {
             confettiCanvas: document.getElementById('confetti-canvas'),
@@ -1911,6 +1913,8 @@
         // ── Recall ─────────────────────────────────────────────────────────────
         function recallNumber(num) {
             if (num == null || isShuffling) return;
+            previewNumber = num;
+            renderHeroBall(true);
             playChime(); speakNumber(num); triggerPulseRing(num);
             els.bingoBall.classList.remove('animate-ball-bounce');
             void els.bingoBall.offsetWidth;
@@ -1999,13 +2003,18 @@
                     const m = getMeta(cryptoRandomRange(state.min, state.max));
                     els.bingoBall.className = ballClass(m.grad[0], m.grad[1], 'animate-ball-shuffle');
                 }
-                els.ballNumber.textContent = cryptoRandomRange(state.min, state.max); playShakeClack();
+                previewNumber = cryptoRandomRange(state.min, state.max);
+                const previewMeta = getMeta(previewNumber);
+                els.ballNumber.textContent = previewNumber;
+                els.bingoBall.className = ballClass(previewMeta.grad[0], previewMeta.grad[1], 'animate-ball-shuffle');
+                playShakeClack();
             };
             tick();
             shuffleInterval = setInterval(tick, 40);
             updateButtons();
         }
         function endShuffle() {
+            const finishedMode = shuffleMode;
             clearInterval(shuffleInterval); shuffleInterval = null;
             clearTimeout(shuffleTimeout); shuffleTimeout = null;
             isShuffling = false; shuffleMode = null; currentShuffleTarget = null;
@@ -2013,6 +2022,11 @@
             els.bingoBall.classList.remove('animate-ball-shuffle');
             els.shuffleOnlyIcon.classList.remove('fa-spin');
             setDrawButton('fa-solid fa-dice', 'Shake & Draw', false);
+            // Shuffle-only is a preview, not a call: return to the most recently called number.
+            if (finishedMode === 'only') {
+                previewNumber = state.calledHistory.length ? state.calledHistory[state.calledHistory.length - 1] : null;
+                renderHeroBall(false);
+            }
         }
         function cancelShuffle() {
             if (!isShuffling) return;
@@ -2077,13 +2091,20 @@
 
         // ── Commit ─────────────────────────────────────────────────────────────
         function commitNumber(num, confetti = false) {
+            // Keep the preview ball synchronized with the number being called.
+            // Update it BEFORE showing the announcement overlay so the old number
+            // is never left visible behind the newly called number.
+            previewNumber = num;
             state.calledHistory.push(num);
             ballPool = ballPool.filter(n => n !== num);
             lastAnimatedNum = num;
-            saveState(); playChime(); speakNumber(num);
-            // Show big pop overlay, then update the board after it dismisses
+            saveState();
+            renderHeroBall(true);
+            playChime();
+            speakNumber(num);
+            // Show big pop overlay; refresh the board/history after it dismisses.
             showDrawOverlay(num).then(() => {
-                renderAll(true);
+                renderAll(false);
                 if (confetti) triggerBallCelebration();
             });
         }
@@ -2124,7 +2145,7 @@
             if (state.calledHistory.length && (a !== state.min || b !== state.max)) {
                 if (!await showConfirm('Change Range?', `Switching to ${a}–${b} will reset your current game.`, 'Switch')) return;
             }
-            state.min = a; state.max = b; state.calledHistory = []; ballPool = []; lastAnimatedNum = null;
+            state.min = a; state.max = b; state.calledHistory = []; ballPool = []; lastAnimatedNum = null; previewNumber = null;
             showCustomDrawer(false); saveState(); renderAll(false);
         }
         function showCustomDrawer(show) {
@@ -2139,6 +2160,7 @@
             const idx = state.calledHistory.indexOf(num);
             if (idx >= 0) { state.calledHistory.splice(idx, 1); lastAnimatedNum = null; }
             else { state.calledHistory.push(num); lastAnimatedNum = num; playChime(); speakNumber(num); }
+            previewNumber = state.calledHistory.length ? state.calledHistory[state.calledHistory.length - 1] : null;
             saveState(); renderAll(false);
         }
 
@@ -2210,7 +2232,8 @@
             els.statCalled.textContent = count; els.statTotal.textContent = total;
             els.statLeft.textContent = Math.max(0, total - count);
             els.progressBar.style.width = `${Math.round((count / total) * 100)}%`;
-            const latest = state.calledHistory[state.calledHistory.length - 1];
+            const latestCalled = state.calledHistory[state.calledHistory.length - 1];
+            const latest = previewNumber != null ? previewNumber : latestCalled;
             updateButtons();
             if (latest == null) {
                 els.ballNumber.textContent = '?';
@@ -2311,7 +2334,7 @@
             cancelShuffle();
             if (!state.calledHistory.length) return;
             if (!await showConfirm('Reset Board?', 'Clear all called numbers to start a new game?', 'Reset')) return;
-            state.calledHistory = []; ballPool = []; lastAnimatedNum = null; saveState(); renderAll(false);
+            state.calledHistory = []; ballPool = []; lastAnimatedNum = null; previewNumber = null; saveState(); renderAll(false);
         });
         els.btnSound.addEventListener('click', () => {
             state.soundOn = !state.soundOn;
@@ -2333,7 +2356,7 @@
         });
         els.btnUndo.addEventListener('click', () => {
             if (!state.calledHistory.length || isShuffling) return;
-            state.calledHistory.pop(); lastAnimatedNum = null; saveState(); renderAll(false);
+            state.calledHistory.pop(); lastAnimatedNum = null; previewNumber = state.calledHistory.length ? state.calledHistory[state.calledHistory.length - 1] : null; saveState(); renderAll(false);
         });
         els.manualForm.addEventListener('submit', e => {
             e.preventDefault(); if (isShuffling) return;
@@ -2562,23 +2585,9 @@
                 };
                 if (!state.soundOn) { /* muted */ }
                 else if (window.winnerClipReady) {
-                    // Say the winning number first, then play your ending audio
-                    let started = false;
-                    const playClip = () => {
-                        if (started || !box.isConnected || !state.soundOn) return;
-                        started = true;
-                        winnerClip.currentTime = 0;
-                        winnerClip.play().catch(builtIn);
-                    };
-                    if (window.speechSynthesis) {
-                        window.speechSynthesis.cancel();
-                        const u = new SpeechSynthesisUtterance(`Number ${num} is the winner!`);
-                        const v = selectedVoice || pickBestVoice(); if (v) u.voice = v;
-                        u.rate = .95;
-                        u.onend = u.onerror = playClip;
-                        window.speechSynthesis.speak(u);
-                        setTimeout(playClip, 5000);   // in case the voice never reports finishing
-                    } else playClip();
+                    window.speechSynthesis?.cancel();
+                    winnerClip.currentTime = 0;
+                    winnerClip.play().catch(builtIn);
                 } else builtIn();
 
                 if (calm) return;
