@@ -1,0 +1,2954 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Family Number Caller</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                        display: ['"Fredoka"', 'Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <style>
+        /* ── Colour tokens (light mode defaults) ── */
+        :root {
+            --bg-page: #FAF7F2;
+            --bg-card: #ffffff;
+            --bg-card-alt: rgba(255, 255, 255, 0.70);
+            --bg-input: #f8fafc;
+            --bg-pill: #f1f5f9;
+            --bg-pill-on: #ffffff;
+            --border: rgba(226, 232, 240, 0.70);
+            --border-input: rgba(226, 232, 240, 0.80);
+            --text-primary: #1e293b;
+            --text-secondary: #475569;
+            --text-muted: #94a3b8;
+            --text-pill-off: #64748b;
+            --shadow-card: 0 1px 3px rgba(0, 0, 0, .08);
+            --ball-idle-from: #cbd5e1;
+            --ball-idle-to: #94a3b8;
+            --tile-uncalled-bg: #f1f5f9;
+            --tile-uncalled-bg2: rgba(226, 232, 240, 0.80);
+            --tile-uncalled-fg: #475569;
+            --progress-track: #f1f5f9;
+            --stat-bg: #f1f5f9;
+            --stat-fg: #475569;
+            --stat-left-bg: #fffbeb;
+            --stat-left-fg: #b45309;
+            --mode-bg: #f1f5f9;
+            --shuffle-btn-fg: #b45309;
+            --shuffle-btn-bg: #fef3c7;
+            --shuffle-btn-bg2: #fde68a;
+            --shuffle-btn-bdr: rgba(251, 191, 36, 0.80);
+            --recall-btn-fg: #4338ca;
+            --recall-btn-bg: #eef2ff;
+            --recall-btn-bg2: #e0e7ff;
+            --recall-btn-bdr: rgba(165, 180, 252, 0.80);
+            --undo-btn-bg: #ffffff;
+            --undo-btn-bg2: #f8fafc;
+            --undo-btn-bdr: rgba(226, 232, 240, 0.80);
+            --undo-btn-fg: #475569;
+            --badge-bg: #f1f5f9;
+            --badge-fg: #64748b;
+            --called-seq-fg: #94a3b8;
+            --modal-bg: #ffffff;
+            --modal-cancel-bg: #f1f5f9;
+            --modal-cancel-bg2: #e2e8f0;
+            --modal-cancel-fg: #475569;
+        }
+
+        /* ── Root size token: everything scales off this ── */
+        :root {
+            --ball: clamp(13rem, 42vmin, 32rem);
+            --disk: calc(var(--ball) * 0.69);
+            --num: calc(var(--ball) * 0.42);
+        }
+
+        /* ── Dark mode overrides ── */
+        html.dark {
+            --bg-page: #0f172a;
+            --bg-card: #1e293b;
+            --bg-card-alt: rgba(30, 41, 59, 0.85);
+            --bg-input: #0f172a;
+            --bg-pill: #334155;
+            --bg-pill-on: #475569;
+            --border: rgba(51, 65, 85, 0.90);
+            --border-input: rgba(51, 65, 85, 0.90);
+            --text-primary: #f1f5f9;
+            --text-secondary: #cbd5e1;
+            --text-muted: #64748b;
+            --text-pill-off: #94a3b8;
+            --shadow-card: 0 1px 3px rgba(0, 0, 0, .35);
+            --ball-idle-from: #334155;
+            --ball-idle-to: #475569;
+            --tile-uncalled-bg: #334155;
+            --tile-uncalled-bg2: #3f4f63;
+            --tile-uncalled-fg: #94a3b8;
+            --progress-track: #334155;
+            --stat-bg: #334155;
+            --stat-fg: #cbd5e1;
+            --stat-left-bg: #292524;
+            --stat-left-fg: #fbbf24;
+            --mode-bg: #334155;
+            --shuffle-btn-fg: #fbbf24;
+            --shuffle-btn-bg: #292524;
+            --shuffle-btn-bg2: #3d2e10;
+            --shuffle-btn-bdr: rgba(251, 191, 36, 0.40);
+            --recall-btn-fg: #a5b4fc;
+            --recall-btn-bg: #1e1b4b;
+            --recall-btn-bg2: #2d2a5e;
+            --recall-btn-bdr: rgba(99, 102, 241, 0.40);
+            --undo-btn-bg: #1e293b;
+            --undo-btn-bg2: #263347;
+            --undo-btn-bdr: rgba(51, 65, 85, 0.90);
+            --undo-btn-fg: #94a3b8;
+            --badge-bg: #334155;
+            --badge-fg: #94a3b8;
+            --called-seq-fg: #64748b;
+            --modal-bg: #1e293b;
+            --modal-cancel-bg: #334155;
+            --modal-cancel-bg2: #3f4f63;
+            --modal-cancel-fg: #94a3b8;
+        }
+
+        /* ── Glossy ball ── */
+        .bingo-ball {
+            width: var(--ball);
+            height: var(--ball);
+            border-radius: 50%;
+            flex-shrink: 0;
+            box-shadow:
+                inset -12px -18px 28px rgba(0, 0, 0, .22),
+                inset 10px 12px 24px rgba(255, 255, 255, .45),
+                0 22px 38px -10px rgba(15, 23, 42, .24);
+        }
+
+        .bingo-ball-gloss {
+            position: absolute;
+            top: 10%;
+            left: 18%;
+            width: 38%;
+            height: 20%;
+            border-radius: 50%;
+            background: linear-gradient(180deg, rgba(255, 255, 255, .75) 0%, rgba(255, 255, 255, 0) 100%);
+            transform: rotate(-24deg);
+            pointer-events: none;
+        }
+
+        .ball-disk {
+            width: var(--disk);
+            height: var(--disk);
+            border-radius: 50%;
+            background: white;
+            box-shadow: inset 0 2px 12px rgba(0, 0, 0, .08);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            z-index: 10;
+            flex-shrink: 0;
+        }
+
+        .ball-disk .ball-num {
+            font-size: var(--num);
+            line-height: 1;
+            font-family: 'Fredoka', sans-serif;
+            font-weight: 700;
+            color: #1e293b;
+        }
+
+        /* Pulse ring matches ball size */
+        .pulse-ring {
+            position: absolute;
+            width: var(--ball);
+            height: var(--ball);
+            border-radius: 50%;
+            border: 4px solid;
+            pointer-events: none;
+        }
+
+        /* Mini balls in recent strip */
+        .mini-ball {
+            box-shadow:
+                inset -3px -4px 8px rgba(0, 0, 0, .22),
+                inset 3px 3px 6px rgba(255, 255, 255, .5),
+                0 6px 14px -4px rgba(15, 23, 42, .2);
+        }
+
+        /* ── Animations ── */
+        @keyframes ballBounceIn {
+            0% {
+                transform: scale(.55) translateY(18px) rotate(-8deg);
+                opacity: .7;
+            }
+
+            50% {
+                transform: scale(1.09) translateY(-8px) rotate(3deg);
+                opacity: 1;
+            }
+
+            75% {
+                transform: scale(.96) translateY(2px) rotate(-1deg);
+            }
+
+            100% {
+                transform: scale(1) translateY(0) rotate(0deg);
+            }
+        }
+
+        .animate-ball-bounce {
+            animation: ballBounceIn .55s cubic-bezier(.34, 1.56, .64, 1) forwards;
+        }
+
+        @keyframes ballShuffle {
+
+            0%,
+            100% {
+                transform: scale(1) rotate(0deg);
+            }
+
+            25% {
+                transform: scale(.97) rotate(-4deg);
+            }
+
+            50% {
+                transform: scale(1.03) rotate(4deg);
+            }
+
+            75% {
+                transform: scale(.98) rotate(-2deg);
+            }
+        }
+
+        .animate-ball-shuffle {
+            animation: ballShuffle .08s ease-in-out infinite;
+        }
+
+        @keyframes ringPulse {
+            0% {
+                transform: scale(.95);
+                opacity: .75;
+            }
+
+            100% {
+                transform: scale(1.4);
+                opacity: 0;
+            }
+        }
+
+        .animate-ring-pulse {
+            animation: ringPulse .8s cubic-bezier(.16, 1, .3, 1) forwards;
+        }
+
+        @keyframes slideInLeft {
+            0% {
+                transform: translateX(-28px) scale(.5);
+                opacity: 0;
+            }
+
+            100% {
+                transform: translateX(0) scale(1);
+                opacity: 1;
+            }
+        }
+
+        .animate-slide-in {
+            animation: slideInLeft .4s cubic-bezier(.34, 1.56, .64, 1) forwards;
+        }
+
+        @keyframes shakeX {
+
+            0%,
+            100% {
+                transform: translateX(0);
+            }
+
+            20% {
+                transform: translateX(-7px);
+            }
+
+            40% {
+                transform: translateX(7px);
+            }
+
+            60% {
+                transform: translateX(-5px);
+            }
+
+            80% {
+                transform: translateX(5px);
+            }
+        }
+
+        .animate-shake {
+            animation: shakeX .38s ease-in-out;
+        }
+
+        @keyframes tileFlipPop {
+            0% {
+                transform: perspective(400px) rotateY(90deg) scale(.85);
+            }
+
+            60% {
+                transform: perspective(400px) rotateY(-12deg) scale(1.08);
+            }
+
+            100% {
+                transform: perspective(400px) rotateY(0deg) scale(1);
+            }
+        }
+
+        .animate-tile-flip {
+            animation: tileFlipPop .42s cubic-bezier(.34, 1.56, .64, 1) forwards;
+        }
+
+        @keyframes glowRing {
+
+            0%,
+            100% {
+                box-shadow: 0 0 0 0 rgba(251, 191, 36, .75), 0 4px 12px rgba(0, 0, 0, .12);
+            }
+
+            50% {
+                box-shadow: 0 0 0 7px rgba(251, 191, 36, 0), 0 4px 14px rgba(0, 0, 0, .15);
+            }
+        }
+
+        .tile-latest-glow {
+            animation: glowRing 1.8s ease-in-out infinite;
+        }
+
+        .btn-bounce:active {
+            transform: scale(.95);
+        }
+
+        /* ── Layout ── */
+
+        /* ── Page: locked to viewport, no outer scroll ── */
+        html {
+            height: 100%;
+            overflow: hidden;
+        }
+
+        body {
+            height: 100%;
+            overflow: hidden;
+            background: var(--bg-page);
+            color: var(--text-primary);
+            display: flex;
+            flex-direction: column;
+            transition: background .3s, color .3s;
+        }
+
+        /* Wrapper fills body, never grows past it */
+        .page-wrap {
+            max-width: 90rem;
+            width: 100%;
+            margin: 0 auto;
+            padding: clamp(.5rem, 1.5vw, 1rem);
+            display: flex;
+            flex-direction: column;
+            gap: clamp(.5rem, 1.2vw, .75rem);
+            box-sizing: border-box;
+            flex: 1;
+            min-height: 0;
+            /* lets flexbox shrink below content size */
+            overflow: hidden;
+        }
+
+        /* ── Grid layout ── */
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: clamp(.5rem, 1.2vw, .75rem);
+            flex: 1;
+            min-height: 0;
+            /* critical — lets grid shrink inside flex */
+            overflow: hidden;
+        }
+
+        /* Wide: 3 columns — [ball+controls] [board] [called-history] */
+        @media (min-width: 900px) and (min-height: 600px) {
+            :root {
+                --ball: clamp(9rem, min(42vmin, 100vh - 26rem), 32rem);
+            }
+
+            .main-grid {
+                grid-template-columns: 1fr 1fr clamp(8rem, 14vw, 12rem);
+                grid-template-rows: 1fr auto;
+                /* row 1 stretches, row 2 (controls) is auto */
+                align-items: stretch;
+            }
+
+            .col-left {
+                grid-column: 1;
+            }
+
+            .col-right {
+                grid-column: 2;
+                grid-row: 1 / span 2;
+                min-height: 0;
+            }
+
+            .col-recent {
+                grid-column: 3;
+                grid-row: 1 / span 2;
+                min-height: 0;
+            }
+        }
+
+        /* Small or short screens: one column, page scrolls */
+        @media (max-width: 899.98px),
+        (max-height: 599.98px) {
+            html {
+                height: auto;
+                overflow: auto;
+            }
+
+            body {
+                height: auto;
+                min-height: 100%;
+                overflow: visible;
+            }
+
+            .page-wrap,
+            .main-grid {
+                overflow: visible;
+                flex: none;
+            }
+
+            .main-grid {
+                display: flex;
+                flex-direction: column;
+            }
+
+            .hero-section {
+                order: 1;
+                flex-shrink: 0;
+            }
+
+            .controls-section {
+                order: 2;
+            }
+
+            .board-section {
+                order: 3;
+                flex-shrink: 0;
+            }
+
+            #recent-section {
+                order: 4;
+            }
+
+            #called-panel {
+                max-height: 18rem;
+            }
+        }
+
+        /* Hero ball section: shrinks to fit available height */
+        .hero-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: clamp(.75rem, 2vw, 1.5rem);
+            min-height: 0;
+            overflow: hidden;
+        }
+
+        /* Master board: fills its grid cell, tiles scroll inside */
+        .board-section {
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+            overflow: hidden;
+        }
+
+        /* Controls section */
+        .controls-section {
+            padding: clamp(.5rem, 1.2vw, .75rem);
+        }
+
+        /* Master board tile grid scrolls, never pushes the page */
+        #master-board {
+            flex: 1;
+            min-height: 0;
+            overflow-y: auto;
+            padding-right: 2px;
+        }
+
+        /* Module controls show on hover */
+        .module-card:hover .module-controls {
+            display: flex !important;
+        }
+
+        /* Fullscreen compat */
+        :fullscreen body {
+            background: var(--bg-page);
+        }
+
+        :-webkit-full-screen body {
+            background: var(--bg-page);
+        }
+
+        :-moz-full-screen body {
+            background: var(--bg-page);
+        }
+
+        /* Smooth zoom transitions */
+        * {
+            box-sizing: border-box;
+        }
+
+        /* ── Draw Pop Overlay ── */
+        #draw-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 60;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            pointer-events: none;
+            background: transparent;
+        }
+
+        #draw-overlay.active {
+            pointer-events: all;
+        }
+
+        /* Dark backdrop fades in/out */
+        #draw-overlay .overlay-backdrop {
+            position: absolute;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.55);
+            backdrop-filter: blur(4px);
+            opacity: 0;
+            transition: opacity 0.25s ease;
+        }
+
+        #draw-overlay.active .overlay-backdrop {
+            opacity: 1;
+        }
+
+        #draw-overlay.leaving .overlay-backdrop {
+            opacity: 0;
+            transition: opacity 0.4s ease;
+        }
+
+        /* The big pop ball */
+        #overlay-ball {
+            position: relative;
+            z-index: 1;
+            --pop-size: clamp(14rem, 42vmin, 32rem);
+            width: var(--pop-size);
+            height: var(--pop-size);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            box-shadow:
+                inset -16px -22px 36px rgba(0, 0, 0, .24),
+                inset 12px 15px 30px rgba(255, 255, 255, .48),
+                0 32px 60px -12px rgba(15, 23, 42, .35);
+            transform: scale(0);
+            opacity: 0;
+        }
+
+        #overlay-ball .ob-gloss {
+            position: absolute;
+            top: 10%;
+            left: 18%;
+            width: 38%;
+            height: 20%;
+            border-radius: 50%;
+            background: linear-gradient(180deg, rgba(255, 255, 255, .75) 0%, rgba(255, 255, 255, 0) 100%);
+            transform: rotate(-24deg);
+            pointer-events: none;
+        }
+
+        #overlay-ball .ob-disk {
+            width: calc(var(--pop-size) * 0.69);
+            height: calc(var(--pop-size) * 0.69);
+            border-radius: 50%;
+            background: white;
+            box-shadow: inset 0 2px 16px rgba(0, 0, 0, .08);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 2px;
+        }
+
+        #overlay-ball .ob-num {
+            font-family: 'Fredoka', sans-serif;
+            font-weight: 700;
+            font-size: calc(var(--pop-size) * 0.40);
+            line-height: 1;
+            color: #1e293b;
+        }
+
+        #overlay-ball .ob-label {
+            font-family: 'Fredoka', sans-serif;
+            font-weight: 600;
+            font-size: calc(var(--pop-size) * 0.085);
+            color: #64748b;
+            letter-spacing: .05em;
+            text-transform: uppercase;
+        }
+
+        /* Pop-in keyframe */
+        @keyframes popIn {
+            0% {
+                transform: scale(0) rotate(-15deg);
+                opacity: 0;
+            }
+
+            55% {
+                transform: scale(1.12) rotate(4deg);
+                opacity: 1;
+            }
+
+            75% {
+                transform: scale(0.95) rotate(-2deg);
+                opacity: 1;
+            }
+
+            100% {
+                transform: scale(1) rotate(0deg);
+                opacity: 1;
+            }
+        }
+
+        @keyframes popOut {
+            0% {
+                transform: scale(1);
+                opacity: 1;
+            }
+
+            30% {
+                transform: scale(1.08);
+            }
+
+            100% {
+                transform: scale(0.08);
+                opacity: 0;
+            }
+        }
+
+        #draw-overlay.popping-in #overlay-ball {
+            animation: popIn .6s cubic-bezier(.34, 1.56, .64, 1) forwards;
+        }
+
+        #draw-overlay.popping-out #overlay-ball {
+            animation: popOut .5s cubic-bezier(.6, 0, .4, 1) forwards;
+        }
+
+        /* ── Called Numbers Panel (right sidebar) ── */
+
+        /* The section itself is a flex column so the panel can fill+scroll */
+        #recent-section {
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+            overflow: hidden;
+        }
+
+        .called-panel {
+            display: flex;
+            flex-direction: column;
+            gap: clamp(.3rem, .7vw, .45rem);
+            overflow-y: auto;
+            flex: 1;
+            min-height: 0;
+            padding-right: 2px;
+        }
+
+        /* Each row: sequence number + ball */
+        .called-row {
+            display: flex;
+            align-items: center;
+            gap: clamp(.4rem, 1vw, .6rem);
+            flex-shrink: 0;
+        }
+
+        .called-seq {
+            font-family: 'Fredoka', sans-serif;
+            font-weight: 600;
+            color: #94a3b8;
+            min-width: 1.6rem;
+            text-align: right;
+            flex-shrink: 0;
+            font-size: clamp(.6rem, 1.1vw, .72rem);
+            line-height: 1;
+        }
+
+        .called-ball {
+            --cb: clamp(2rem, 7.5vw, 3.2rem);
+            width: var(--cb);
+            height: var(--cb);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Fredoka', sans-serif;
+            font-weight: 700;
+            font-size: calc(var(--cb) * 0.42);
+            color: white;
+            cursor: pointer;
+            flex-shrink: 0;
+            transition: transform .15s ease;
+            box-shadow:
+                inset -2px -3px 8px rgba(0, 0, 0, .22),
+                inset 2px 2px 6px rgba(255, 255, 255, .5),
+                0 4px 10px -3px rgba(15, 23, 42, .22);
+        }
+
+        .called-ball:hover {
+            transform: scale(1.12);
+        }
+
+        /* Latest ball gets amber glow */
+        .called-ball.is-latest {
+            box-shadow:
+                inset -2px -3px 8px rgba(0, 0, 0, .24),
+                inset 2px 2px 6px rgba(255, 255, 255, .52),
+                0 0 0 2.5px rgba(251, 191, 36, .85),
+                0 5px 14px -3px rgba(15, 23, 42, .28);
+            animation: glowRing 1.8s ease-in-out infinite;
+        }
+
+        .called-empty {
+            font-family: 'Inter', sans-serif;
+            font-size: clamp(.7rem, 1.3vw, .8rem);
+            color: #94a3b8;
+            font-style: italic;
+            text-align: center;
+            padding: 1rem 0;
+        }
+
+        @keyframes calledSlideDown {
+            0% {
+                transform: translateY(-18px) scale(.7);
+                opacity: 0;
+            }
+
+            100% {
+                transform: translateY(0) scale(1);
+                opacity: 1;
+            }
+        }
+
+        .called-new {
+            animation: calledSlideDown .4s cubic-bezier(.34, 1.56, .64, 1) forwards;
+        }
+
+        /* ── Dark mode surface overrides ── */
+
+        /* Cards / sections */
+        .dm-card {
+            background: var(--bg-card);
+            border-color: var(--border);
+            box-shadow: var(--shadow-card);
+        }
+
+        .dm-alt {
+            background: var(--bg-card-alt);
+            border-color: var(--border);
+        }
+
+        /* Text helpers */
+        .dm-text-primary {
+            color: var(--text-primary);
+        }
+
+        .dm-text-secondary {
+            color: var(--text-secondary);
+        }
+
+        .dm-text-muted {
+            color: var(--text-muted);
+        }
+
+        /* Header bar */
+        header.top-bar {
+            background: var(--bg-card);
+            border-color: var(--border);
+        }
+
+        /* Range pills container */
+        .pills-wrap {
+            background: var(--bg-pill);
+        }
+
+        .pill-btn {
+            color: var(--text-pill-off);
+        }
+
+        .pill-btn.active {
+            background: var(--bg-pill-on);
+            color: var(--text-primary);
+        }
+
+        /* Icon buttons in header */
+        .icon-btn {
+            background: var(--bg-pill);
+            color: var(--text-secondary);
+        }
+
+        .icon-btn:hover {
+            filter: brightness(1.08);
+        }
+
+        /* Custom drawer border */
+        .custom-drawer-sep {
+            border-color: var(--border);
+        }
+
+        /* Inputs */
+        .dm-input {
+            background: var(--bg-input);
+            color: var(--text-primary);
+            border-color: var(--border-input);
+        }
+
+        .dm-input::placeholder {
+            color: var(--text-muted);
+        }
+
+        /* Manual form wrapper */
+        .manual-form-wrap {
+            background: var(--bg-card);
+            border-color: var(--border-input);
+        }
+
+        /* Progress track */
+        .progress-track {
+            background: var(--progress-track);
+        }
+
+        /* Stats pills */
+        .stat-called-pill {
+            background: var(--stat-bg);
+            color: var(--stat-fg);
+        }
+
+        .stat-left-pill {
+            background: var(--stat-left-bg);
+            color: var(--stat-left-fg);
+        }
+
+        /* Shuffle mode toggle bg */
+        .mode-toggle-wrap {
+            background: var(--mode-bg);
+            border-color: var(--border);
+        }
+
+        .mode-btn {
+            color: var(--text-muted);
+        }
+
+        .mode-btn.active-auto {
+            background: var(--bg-pill-on);
+            color: #0d9488;
+        }
+
+        .mode-btn.active-manual {
+            background: var(--bg-pill-on);
+            color: #e11d48;
+        }
+
+        /* Shuffle-only btn */
+        .shuffle-btn {
+            color: var(--shuffle-btn-fg);
+            background: var(--shuffle-btn-bg);
+            border-color: var(--shuffle-btn-bdr);
+        }
+
+        .shuffle-btn:hover {
+            background: var(--shuffle-btn-bg2);
+        }
+
+        /* Recall btn */
+        .recall-btn {
+            color: var(--recall-btn-fg);
+            background: var(--recall-btn-bg);
+            border-color: var(--recall-btn-bdr);
+        }
+
+        .recall-btn:hover {
+            background: var(--recall-btn-bg2);
+        }
+
+        /* Undo btn */
+        .undo-btn {
+            color: var(--undo-btn-fg);
+            background: var(--undo-btn-bg);
+            border-color: var(--undo-btn-bdr);
+        }
+
+        .undo-btn:hover {
+            background: var(--undo-btn-bg2);
+        }
+
+        /* Board badge + called badge */
+        .dm-badge {
+            background: var(--badge-bg);
+            color: var(--badge-fg);
+        }
+
+        /* Uncalled board tiles */
+        .tile-uncalled {
+            background: var(--tile-uncalled-bg);
+            color: var(--tile-uncalled-fg);
+        }
+
+        .tile-uncalled:hover {
+            background: var(--tile-uncalled-bg2);
+        }
+
+        /* Called seq label */
+        .called-seq {
+            color: var(--called-seq-fg);
+        }
+
+        /* Idle ball */
+        .ball-idle {
+            background: linear-gradient(135deg, var(--ball-idle-from), var(--ball-idle-to));
+        }
+
+        /* Modal */
+        .dm-modal-card {
+            background: var(--modal-bg);
+        }
+
+        .dm-modal-cancel {
+            background: var(--modal-cancel-bg);
+            color: var(--modal-cancel-fg);
+        }
+
+        .dm-modal-cancel:hover {
+            background: var(--modal-cancel-bg2);
+        }
+
+        /* Ball inner disk in dark — keep white for contrast */
+        .ball-disk {
+            background: white;
+        }
+
+        html.dark .ball-disk {
+            background: #f8fafc;
+        }
+
+        html.dark .ball-disk .ball-num {
+            color: #0f172a;
+        }
+
+        /* Scrollbar styling for dark mode */
+        html.dark ::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        html.dark ::-webkit-scrollbar-track {
+            background: #1e293b;
+        }
+
+        html.dark ::-webkit-scrollbar-thumb {
+            background: #475569;
+            border-radius: 3px;
+        }
+
+        html.dark ::-webkit-scrollbar-thumb:hover {
+            background: #64748b;
+        }
+
+        /* ══ Fun effects ══ */
+        #confetti-canvas {
+            z-index: 65;
+        }
+
+        #fx-bubbles {
+            position: fixed;
+            inset: 0;
+            z-index: -1;
+            overflow: hidden;
+            pointer-events: none;
+        }
+
+        #fx-bubbles i {
+            position: absolute;
+            bottom: -90px;
+            border-radius: 50%;
+            opacity: .16;
+            animation: fxRise linear infinite;
+        }
+
+        @keyframes fxRise {
+            to {
+                transform: translateY(-115vh) rotate(360deg);
+            }
+        }
+
+        .fx-float {
+            animation: fxFloat 3.5s ease-in-out infinite;
+            transition: transform .2s ease-out;
+        }
+
+        @keyframes fxFloat {
+            50% {
+                translate: 0 -8px;
+            }
+        }
+
+        .animate-ball-shuffle .ball-num {
+            filter: blur(calc(var(--ball) * .085));
+            animation: fxSmear .05s linear infinite;
+        }
+
+        @keyframes fxSmear {
+            0% {
+                transform: translateY(-18%) scaleY(1.35);
+            }
+
+            100% {
+                transform: translateY(18%) scaleY(1.35);
+            }
+        }
+
+        .animate-ball-shuffle .ball-disk {
+            overflow: hidden;
+        }
+
+        .fx-scan {
+            outline: 3px solid #fbbf24;
+            transform: scale(1.15);
+            background: #fde68a !important;
+            color: #92400e !important;
+        }
+
+        #master-board button:active {
+            transform: scale(.85);
+        }
+
+        .fx-wave {
+            animation: fxWave .5s ease-out;
+        }
+
+        @keyframes fxWave {
+            40% {
+                transform: scale(1.22) rotate(6deg);
+                filter: brightness(1.15);
+            }
+        }
+
+        #fx-rays {
+            position: absolute;
+            width: 180vmax;
+            height: 180vmax;
+            border-radius: 50%;
+            opacity: 0;
+            transition: opacity .3s;
+            background: repeating-conic-gradient(rgba(253, 230, 138, .28) 0 9deg, transparent 9deg 20deg);
+            -webkit-mask: radial-gradient(circle, #000 8%, transparent 55%);
+            mask: radial-gradient(circle, #000 8%, transparent 55%);
+        }
+
+        #draw-overlay.active {
+            overflow: hidden;
+        }
+
+        #draw-overlay.active #fx-rays {
+            opacity: 1;
+            animation: fxSpin 14s linear infinite;
+        }
+
+        #draw-overlay.leaving #fx-rays {
+            opacity: 0;
+        }
+
+        @keyframes fxSpin {
+            to {
+                rotate: 360deg;
+            }
+        }
+
+        .fx-flyer {
+            position: fixed;
+            z-index: 70;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            font: 700 1.6rem 'Fredoka', sans-serif;
+            pointer-events: none;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, .3);
+        }
+
+        .fx-ripple {
+            position: fixed;
+            z-index: 80;
+            width: 16px;
+            height: 16px;
+            margin: -8px;
+            border-radius: 50%;
+            border: 3px solid #fbbf24;
+            pointer-events: none;
+            animation: fxRipple .5s ease-out forwards;
+        }
+
+        @keyframes fxRipple {
+            to {
+                transform: scale(5);
+                opacity: 0;
+            }
+        }
+
+        #winner {
+            position: fixed;
+            inset: 0;
+            z-index: 55;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: safe center;
+            gap: 1rem;
+            padding: 1rem;
+            overflow: auto;
+            text-align: center;
+            color: #fff;
+            font-family: 'Fredoka', sans-serif;
+            background: radial-gradient(circle, rgba(76, 29, 149, .96), rgba(15, 23, 42, .98));
+            animation: fxFade .4s ease;
+        }
+
+        #winner .w-rays {
+            position: fixed;
+            left: 50%;
+            top: 50%;
+            width: 180vmax;
+            height: 180vmax;
+            margin: -90vmax;
+            z-index: -1;
+            border-radius: 50%;
+            background: repeating-conic-gradient(rgba(253, 224, 71, .2) 0 8deg, transparent 8deg 18deg);
+            animation: fxSpin 18s linear infinite;
+        }
+
+        #winner .w-trophy {
+            font-size: min(14vmin, 6rem);
+            line-height: 1;
+            animation: fxBob 1s ease-in-out infinite alternate;
+        }
+
+        #winner h2 {
+            font-size: min(12vmin, 5rem);
+            font-weight: 700;
+            line-height: 1;
+            color: #fde047;
+            text-shadow: 0 5px 0 #b45309;
+            animation: fxSlam .7s cubic-bezier(.34, 1.56, .64, 1) both;
+        }
+
+        #winner .w-ball {
+            width: min(48vmin, 22rem);
+            height: min(48vmin, 22rem);
+            flex-shrink: 0;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #fde047, #f59e0b, #b45309);
+            animation: fxSpinIn 1.2s cubic-bezier(.34, 1.4, .64, 1) .2s both, fxHalo 1.2s ease-in-out 1.4s infinite;
+        }
+
+        #winner .w-ball span {
+            width: 70%;
+            height: 70%;
+            border-radius: 50%;
+            background: #fff;
+            color: #1e293b;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: min(20vmin, 9rem);
+            font-weight: 700;
+        }
+
+        #winner .w-buttons {
+            display: flex;
+            gap: .75rem;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        #winner button {
+            padding: .7rem 1.6rem;
+            border-radius: 1rem;
+            font-size: 1.15rem;
+            font-weight: 600;
+            background: rgba(255, 255, 255, .18);
+        }
+
+        #winner button[data-new] {
+            background: #10b981;
+        }
+
+        @keyframes fxFade {
+            from {
+                opacity: 0;
+            }
+        }
+
+        @keyframes fxBob {
+            to {
+                transform: translateY(-10px) rotate(8deg);
+            }
+        }
+
+        @keyframes fxSlam {
+            from {
+                transform: scale(4);
+                opacity: 0;
+            }
+        }
+
+        @keyframes fxSpinIn {
+            from {
+                transform: scale(0) rotate(-720deg);
+            }
+        }
+
+        @keyframes fxHalo {
+
+            0%,
+            100% {
+                box-shadow: 0 0 30px 5px rgba(253, 224, 71, .5);
+            }
+
+            50% {
+                box-shadow: 0 0 80px 25px rgba(253, 224, 71, .8);
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+
+            #fx-bubbles,
+            #fx-rays,
+            #winner .w-rays {
+                display: none;
+            }
+
+            #winner,
+            #winner * {
+                animation: none !important;
+            }
+
+            .fx-float,
+            .fx-wave,
+            .animate-ball-shuffle .ball-num {
+                animation: none;
+            }
+        }
+
+        /* ── Board lock ── */
+        #btn-lock {
+            position: relative;
+            overflow: hidden;
+            touch-action: none;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+        }
+
+        #btn-lock::after {
+            content: '';
+            position: absolute;
+            left: 0;
+            bottom: 0;
+            height: 4px;
+            width: 0;
+            background: #f59e0b;
+        }
+
+        #btn-lock.holding::after {
+            width: 100%;
+            transition: width 1.5s linear;
+        }
+
+        #master-board.board-locked button {
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* ── Taunts ── */
+        #soundboard {
+            position: fixed;
+            z-index: 45;
+            left: 50%;
+            bottom: 1rem;
+            translate: -50% 0;
+            width: min(34rem, calc(100vw - 1rem));
+            max-height: 75vh;
+            overflow-y: auto;
+            padding: 1rem;
+            border-radius: 1.5rem;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, .35);
+        }
+
+        #soundboard[hidden] {
+            display: none;
+        }
+
+        #board-voices button,
+        #board-effects button {
+            font-size: .9rem;
+            padding: .5rem .8rem;
+            border-radius: .75rem;
+            font-weight: 700;
+        }
+
+        #taunt {
+            position: absolute;
+            z-index: 2;
+            bottom: 6vh;
+            left: 1rem;
+            right: 1rem;
+            text-align: center;
+            pointer-events: none;
+            font: 700 clamp(2rem, 8vw, 4.5rem) 'Fredoka', sans-serif;
+            color: #fde047;
+            text-shadow: 0 4px 0 #9f1239, 0 0 20px rgba(0, 0, 0, .6);
+        }
+
+        #draw-overlay:not(.active) #taunt {
+            display: none;
+        }
+
+        #draw-overlay.active #taunt {
+            animation: fxTaunt .6s cubic-bezier(.34, 1.56, .64, 1) .35s both;
+        }
+
+        @keyframes fxTaunt {
+            from {
+                transform: scale(0) rotate(-20deg);
+            }
+
+            to {
+                transform: scale(1) rotate(-3deg);
+            }
+        }
+
+        .voice-group {
+            display: inline-flex;
+            align-items: center;
+            gap: 2px;
+        }
+
+        .voice-group small {
+            font-size: .65rem;
+            margin: 0 .5rem 0 .2rem;
+        }
+
+        .voice-group [hidden] {
+            display: none;
+        }
+    </style>
+</head>
+
+<body class="font-sans antialiased selection:bg-amber-200 flex flex-col">
+
+    <canvas id="confetti-canvas" class="fixed inset-0 w-full h-full pointer-events-none z-40"></canvas>
+
+    <!-- Draw Pop Overlay -->
+    <div id="draw-overlay">
+        <div class="overlay-backdrop"></div>
+        <div id="overlay-ball" class="bg-gradient-to-br">
+            <div class="ob-gloss"></div>
+            <div class="ob-disk">
+                <span id="overlay-number" class="ob-num">?</span>
+                <span class="ob-label">Number</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Confirmation Modal -->
+    <div id="confirm-modal"
+        class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+        <div class="dm-modal-card rounded-3xl shadow-2xl max-w-sm w-full p-6 border text-center"
+            style="border-color:var(--border)">
+            <div
+                class="w-12 h-12 mx-auto rounded-2xl bg-rose-500/20 text-rose-400 flex items-center justify-center text-xl mb-3">
+                <i class="fa-solid fa-rotate-right"></i>
+            </div>
+            <h3 id="modal-title" class="dm-text-primary font-display text-xl font-bold mb-1">Reset Board?</h3>
+            <p id="modal-message" class="dm-text-muted text-sm mb-6">This will clear all called numbers so you can start
+                a fresh game.</p>
+            <div class="flex gap-3">
+                <button id="modal-cancel"
+                    class="dm-modal-cancel flex-1 py-2.5 rounded-2xl font-semibold transition">Cancel</button>
+                <button id="modal-confirm"
+                    class="flex-1 py-2.5 rounded-2xl font-semibold text-white bg-rose-500 hover:bg-rose-600 shadow-md shadow-rose-500/25 transition">Reset</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="page-wrap flex-1">
+
+        <!-- ── Top Bar ── -->
+        <header class="top-bar dm-card shrink-0 rounded-2xl flex flex-wrap items-center justify-between gap-2"
+            style="padding: clamp(.5rem,1.5vw,1rem) clamp(.75rem,2vw,1.25rem);">
+
+            <!-- Brand -->
+            <div class="flex items-center gap-2">
+                <div
+                    class="w-8 h-8 rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 text-white flex items-center justify-center shadow-md shadow-orange-500/20 shrink-0">
+                    <i class="fa-solid fa-star text-sm"></i>
+                </div>
+                <h1 class="dm-text-primary font-display font-bold tracking-tight whitespace-nowrap"
+                    style="font-size:clamp(.9rem,2.2vw,1.25rem);">Number Draw</h1>
+            </div>
+
+            <!-- Range Pills -->
+            <div class="pills-wrap flex items-center gap-1 p-1 rounded-xl">
+                <button id="pill-50" class="pill-btn px-3 py-1 rounded-lg font-bold transition"
+                    style="font-size:clamp(.7rem,1.5vw,.875rem)">1–50</button>
+                <button id="pill-75" class="pill-btn px-3 py-1 rounded-lg font-bold transition"
+                    style="font-size:clamp(.7rem,1.5vw,.875rem)">1–75</button>
+                <button id="pill-custom"
+                    class="pill-btn px-3 py-1 rounded-lg font-bold transition flex items-center gap-1"
+                    style="font-size:clamp(.7rem,1.5vw,.875rem)">
+                    <span>Custom</span>
+                    <i class="fa-solid fa-sliders text-[10px] opacity-70"></i>
+                </button>
+            </div>
+
+            <!-- Right buttons -->
+            <div class="flex items-center gap-1.5 flex-wrap">
+                <button id="btn-sound" title="Sound & Voice"
+                    class="icon-btn px-3 py-1.5 rounded-xl font-semibold transition flex items-center gap-1.5 btn-bounce whitespace-nowrap"
+                    style="font-size:clamp(.7rem,1.5vw,.875rem)">
+                    <i id="icon-sound" class="fa-solid fa-volume-high text-teal-500"></i>
+                    <span id="label-sound">On</span>
+                </button>
+                <button id="btn-darkmode" title="Toggle Dark Mode"
+                    class="icon-btn px-3 py-1.5 rounded-xl font-semibold transition flex items-center gap-1.5 btn-bounce whitespace-nowrap"
+                    style="font-size:clamp(.7rem,1.5vw,.875rem)">
+                    <i id="icon-darkmode" class="fa-solid fa-moon"></i>
+                    <span id="label-darkmode">Dark</span>
+                </button>
+                <button id="btn-fullscreen" title="Toggle Fullscreen"
+                    class="icon-btn px-3 py-1.5 rounded-xl font-semibold transition flex items-center gap-1.5 btn-bounce whitespace-nowrap"
+                    style="font-size:clamp(.7rem,1.5vw,.875rem)">
+                    <i id="icon-fullscreen" class="fa-solid fa-expand"></i>
+                    <span>Fullscreen</span>
+                </button>
+                <button id="btn-reset" title="Reset Game"
+                    class="px-3 py-1.5 rounded-xl font-semibold bg-rose-500 hover:bg-rose-600 text-white transition flex items-center gap-1.5 btn-bounce whitespace-nowrap"
+                    style="font-size:clamp(.7rem,1.5vw,.875rem)">
+                    <i class="fa-solid fa-rotate-right text-xs"></i>
+                    <span>Reset</span>
+                </button>
+            </div>
+
+            <!-- Custom Range Drawer -->
+            <div id="custom-drawer"
+                class="custom-drawer-sep hidden w-full pt-2 mt-1 border-t flex-wrap items-center justify-end gap-2"
+                style="font-size:clamp(.7rem,1.5vw,.875rem)">
+                <label class="dm-text-secondary font-semibold flex items-center gap-1.5">
+                    Min
+                    <input id="custom-min" type="number" min="0" max="149"
+                        class="dm-input w-20 px-2.5 py-1 rounded-lg font-bold focus:outline-none focus:ring-2 focus:ring-teal-400">
+                </label>
+                <label class="dm-text-secondary font-semibold flex items-center gap-1.5">
+                    Max
+                    <input id="custom-max" type="number" min="1" max="150"
+                        class="dm-input w-20 px-2.5 py-1 rounded-lg font-bold focus:outline-none focus:ring-2 focus:ring-teal-400">
+                </label>
+                <button id="btn-apply-custom" type="button"
+                    class="px-3 py-1 rounded-lg bg-teal-600 hover:bg-teal-700 text-white font-bold transition">Apply</button>
+                <span id="custom-error" class="font-semibold text-rose-500 hidden"></span>
+            </div>
+        </header>
+
+        <!-- ── Main Grid ── -->
+        <main class="main-grid flex-1">
+
+            <!-- Hero Ball -->
+            <section class="col-left hero-section dm-card rounded-3xl relative overflow-hidden">
+                <div id="hero-glow"
+                    class="absolute w-80 h-80 rounded-full bg-amber-200/30 blur-3xl -top-10 pointer-events-none transition-colors duration-500">
+                </div>
+
+                <div class="relative flex items-center justify-center">
+                    <div id="pulse-ring" class="pulse-ring border-amber-400 opacity-0"></div>
+                    <div id="bingo-ball" title="Tap to repeat number"
+                        class="bingo-ball bg-gradient-to-br from-slate-200 to-slate-400 flex items-center justify-center relative transition-colors duration-300 cursor-pointer active:scale-95">
+                        <div class="bingo-ball-gloss"></div>
+                        <div class="ball-disk">
+                            <span id="ball-number" class="ball-num">?</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Progress -->
+                <div class="mt-4 w-full flex flex-col items-center gap-1.5 relative z-10"
+                    style="max-width: calc(var(--ball) + 4rem)">
+                    <div class="progress-track w-full h-2.5 rounded-full overflow-hidden">
+                        <div id="progress-bar"
+                            class="h-full bg-gradient-to-r from-teal-400 to-amber-400 rounded-full transition-all duration-500 ease-out"
+                            style="width:0%"></div>
+                    </div>
+                    <div class="flex items-center gap-2 flex-wrap justify-center">
+                        <div class="stat-called-pill px-3 py-1 rounded-full font-bold tracking-wide whitespace-nowrap"
+                            style="font-size:clamp(.7rem,1.5vw,.875rem)">
+                            Called: <span id="stat-called">0</span> / <span id="stat-total">75</span>
+                        </div>
+                        <div class="stat-left-pill px-3 py-1 rounded-full font-bold whitespace-nowrap"
+                            style="font-size:clamp(.7rem,1.5vw,.875rem)">
+                            Left: <span id="stat-left">75</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Master Board -->
+            <section class="col-right board-section dm-card rounded-3xl" style="padding:clamp(.75rem,2vw,1rem)">
+                <div class="shrink-0 flex items-center justify-between mb-2">
+                    <h2 class="dm-text-primary font-display font-bold flex items-center gap-2"
+                        style="font-size:clamp(.875rem,2vw,1.125rem)">
+                        <span>Master Board</span>
+                        <span id="board-badge" class="dm-badge font-sans font-bold px-2 py-0.5 rounded-full"
+                            style="font-size:clamp(.65rem,1.3vw,.8rem)">1–75</span>
+                    </h2>
+                    <div class="flex items-center gap-2" style="font-size:clamp(.65rem,1.3vw,.75rem)">
+                        <span id="board-hint" class="dm-text-muted font-medium">Tap any tile to toggle</span>
+                        <button id="btn-lock" type="button"
+                            class="icon-btn btn-bounce px-3 py-1.5 rounded-xl font-bold whitespace-nowrap">
+                            <i id="icon-lock" class="fa-solid fa-lock-open mr-1"></i><span id="label-lock">Lock</span>
+                        </button>
+                    </div>
+                </div>
+                <div id="master-board" class="flex-1 min-h-0 overflow-y-auto pr-0.5"></div>
+            </section>
+
+            <!-- Controls -->
+            <section class="col-left controls-section dm-alt rounded-3xl flex flex-col gap-2">
+                <!-- Shuffle Stop Mode -->
+                <div class="flex items-center justify-between flex-wrap gap-1"
+                    style="font-size:clamp(.65rem,1.4vw,.8rem)">
+                    <span class="dm-text-muted font-bold uppercase tracking-wider">Shuffle Stop Mode</span>
+                    <div class="mode-toggle-wrap inline-flex items-center p-0.5 rounded-xl border">
+                        <button id="mode-auto" type="button"
+                            class="mode-btn px-2.5 py-1 rounded-lg font-bold transition">Auto</button>
+                        <button id="mode-manual" type="button"
+                            class="mode-btn px-2.5 py-1 rounded-lg font-bold transition">Manual Stop</button>
+                    </div>
+                </div>
+
+                <!-- Draw row -->
+                <div class="flex items-stretch gap-2">
+                    <button id="btn-draw"
+                        class="btn-bounce flex-1 py-2.5 px-4 rounded-2xl font-display font-bold text-white bg-gradient-to-r from-teal-500 to-emerald-500 hover:from-teal-400 hover:to-emerald-400 shadow-lg shadow-teal-500/25 transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                        style="font-size:clamp(.9rem,2vw,1.25rem)">
+                        <i id="draw-icon" class="fa-solid fa-dice"></i>
+                        <span id="draw-label">Shake &amp; Draw</span>
+                    </button>
+                    <button id="btn-shuffle-only" title="Shuffle without drawing"
+                        class="shuffle-btn btn-bounce px-3.5 py-2.5 rounded-2xl font-display font-bold shadow-sm transition-all flex items-center justify-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
+                        style="font-size:clamp(.8rem,1.8vw,1rem)">
+                        <i id="shuffle-only-icon" class="fa-solid fa-shuffle"></i>
+                        <span>Shuffle</span>
+                    </button>
+                    <button id="btn-recall" disabled title="Repeat current number"
+                        class="recall-btn btn-bounce px-3.5 py-2.5 rounded-2xl font-bold shadow-sm transition flex items-center justify-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
+                        style="font-size:clamp(.75rem,1.6vw,.9rem)">
+                        <i class="fa-solid fa-volume-high"></i>
+                        <span>Recall</span>
+                    </button>
+                </div>
+
+                <!-- Manual + Undo row -->
+                <div class="flex items-center gap-2">
+                    <form id="manual-form"
+                        class="manual-form-wrap flex-1 min-w-0 flex items-center gap-1.5 p-1 rounded-2xl border">
+                        <input id="manual-input" type="number" placeholder="Type #" autocomplete="off"
+                            class="dm-input w-full min-w-0 px-3 py-1.5 rounded-xl font-display font-bold placeholder:font-sans placeholder:font-medium focus:outline-none focus:ring-2 focus:ring-amber-400"
+                            style="font-size:clamp(.8rem,1.8vw,1rem)">
+                        <button type="submit"
+                            class="btn-bounce shrink-0 px-3.5 py-1.5 rounded-xl font-bold text-white bg-amber-500 hover:bg-amber-600 shadow-sm transition whitespace-nowrap"
+                            style="font-size:clamp(.75rem,1.6vw,.875rem)">Call</button>
+                    </form>
+                    <button id="btn-undo" disabled
+                        class="undo-btn btn-bounce px-3.5 py-2.5 rounded-2xl font-semibold shadow-sm transition flex items-center justify-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
+                        style="font-size:clamp(.75rem,1.6vw,.875rem)">
+                        <i class="fa-solid fa-rotate-left"></i>
+                        <span>Undo</span>
+                    </button>
+                </div>
+                <button id="btn-funny" type="button" aria-expanded="false"
+                    class="shuffle-btn btn-bounce border rounded-2xl font-bold py-1.5">😂 Funny Sounds</button>
+                <div id="soundboard" class="dm-card border" hidden>
+                    <div class="flex items-center justify-between mb-2"><strong
+                            class="dm-text-primary font-display">Funny Sounds</strong>
+                        <button id="btn-funny-close" type="button"
+                            class="icon-btn rounded-lg px-3 py-1 font-bold">Close</button>
+                    </div>
+                    <p class="dm-text-muted text-xs font-bold mb-1">Sigaw</p>
+                    <div id="board-voices" class="flex flex-wrap gap-1.5 mb-1"></div>
+                    <div class="flex flex-wrap items-center gap-2 my-2">
+                        <button id="btn-check" type="button" class="recall-btn border rounded-xl px-3 py-2 font-bold">▶
+                            Test all voices</button>
+                        <span id="check-status" class="dm-text-secondary text-xs font-bold" role="status"></span>
+                    </div>
+                    <p id="record-help" class="dm-text-muted text-xs mb-3"></p>
+                    <p class="dm-text-muted text-xs font-bold mb-1">Ingay</p>
+                    <div id="board-effects" class="flex flex-wrap gap-1.5"></div>
+                </div>
+                <p id="manual-error"
+                    class="font-semibold text-rose-400 pl-2 leading-none transition-opacity opacity-0 h-3"
+                    style="font-size:clamp(.65rem,1.3vw,.75rem)"></p>
+            </section>
+
+            <!-- Called Numbers Panel -->
+            <section id="recent-section" class="col-recent dm-card rounded-3xl" style="padding:clamp(.75rem,2vw,1rem)">
+
+                <div class="shrink-0 flex items-center justify-between mb-2">
+                    <h2 class="dm-text-primary font-display font-bold flex items-center gap-1.5"
+                        style="font-size:clamp(.8rem,1.8vw,1rem)">
+                        <i class="fa-solid fa-list-ol text-teal-500" style="font-size:.8em"></i>
+                        Called
+                    </h2>
+                    <span id="called-count-badge" class="dm-badge font-sans font-bold px-2 py-0.5 rounded-full"
+                        style="font-size:clamp(.6rem,1.1vw,.7rem)">0</span>
+                </div>
+
+                <div id="called-panel" class="called-panel flex-1">
+                    <!-- Filled by renderCalledPanel() -->
+                </div>
+            </section>
+
+        </main>
+    </div><!-- /page-wrap -->
+
+    <script>
+        const STORAGE_KEY = 'family_bingo_simple_v3';
+
+        let state = {
+            min: 1, max: 75,
+            calledHistory: [],
+            soundOn: true,
+            autoStopShuffle: true,
+            recentCount: 5,
+            darkMode: false,
+            boardLocked: false
+        };
+
+        let selectedVoice = null, ballPool = [], isShuffling = false;
+        let shuffleInterval = null, shuffleTimeout = null;
+        let currentShuffleTarget = null, lastAnimatedNum = null, audioCtx = null;
+
+        const els = {
+            confettiCanvas: document.getElementById('confetti-canvas'),
+            confirmModal: document.getElementById('confirm-modal'),
+            modalTitle: document.getElementById('modal-title'),
+            modalMessage: document.getElementById('modal-message'),
+            modalCancel: document.getElementById('modal-cancel'),
+            modalConfirm: document.getElementById('modal-confirm'),
+            pill50: document.getElementById('pill-50'),
+            pill75: document.getElementById('pill-75'),
+            pillCustom: document.getElementById('pill-custom'),
+            customDrawer: document.getElementById('custom-drawer'),
+            customMin: document.getElementById('custom-min'),
+            customMax: document.getElementById('custom-max'),
+            btnApplyCustom: document.getElementById('btn-apply-custom'),
+            customError: document.getElementById('custom-error'),
+            btnSound: document.getElementById('btn-sound'),
+            iconSound: document.getElementById('icon-sound'),
+            labelSound: document.getElementById('label-sound'),
+            btnReset: document.getElementById('btn-reset'),
+            heroGlow: document.getElementById('hero-glow'),
+            pulseRing: document.getElementById('pulse-ring'),
+            bingoBall: document.getElementById('bingo-ball'),
+            ballNumber: document.getElementById('ball-number'),
+            progressBar: document.getElementById('progress-bar'),
+            statCalled: document.getElementById('stat-called'),
+            statTotal: document.getElementById('stat-total'),
+            statLeft: document.getElementById('stat-left'),
+            modeAuto: document.getElementById('mode-auto'),
+            modeManual: document.getElementById('mode-manual'),
+            btnDraw: document.getElementById('btn-draw'),
+            drawIcon: document.getElementById('draw-icon'),
+            drawLabel: document.getElementById('draw-label'),
+            btnShuffleOnly: document.getElementById('btn-shuffle-only'),
+            shuffleOnlyIcon: document.getElementById('shuffle-only-icon'),
+            btnRecall: document.getElementById('btn-recall'),
+            manualForm: document.getElementById('manual-form'),
+            manualInput: document.getElementById('manual-input'),
+            manualError: document.getElementById('manual-error'),
+            btnUndo: document.getElementById('btn-undo'),
+            boardBadge: document.getElementById('board-badge'),
+            masterBoard: document.getElementById('master-board'),
+            btnFullscreen: document.getElementById('btn-fullscreen'),
+            iconFullscreen: document.getElementById('icon-fullscreen'),
+            drawOverlay: document.getElementById('draw-overlay'),
+            overlayBall: document.getElementById('overlay-ball'),
+            overlayNumber: document.getElementById('overlay-number'),
+            calledPanel: document.getElementById('called-panel'),
+            calledCountBadge: document.getElementById('called-count-badge'),
+            btnDarkmode: document.getElementById('btn-darkmode'),
+            iconDarkmode: document.getElementById('icon-darkmode'),
+            labelDarkmode: document.getElementById('label-darkmode')
+        };
+
+        // ── Ball class helper (keeps JS in sync with CSS token) ────────────────
+        // We use CSS custom properties for size; JS only controls color/animation.
+        const BALL_BASE = 'bingo-ball flex items-center justify-center relative cursor-pointer active:scale-95 transition-colors duration-300';
+
+        function ballClass(gradFrom, gradTo, extra = '') {
+            return `${BALL_BASE} bg-gradient-to-br ${gradFrom} ${gradTo} ${extra}`.trim();
+        }
+
+        // ── Colour themes ──────────────────────────────────────────────────────
+        const COLOR_THEMES = [
+            { grad: ['from-blue-500', 'to-indigo-600'], ring: 'border-blue-400', glow: 'bg-blue-300/35' },
+            { grad: ['from-rose-500', 'to-pink-600'], ring: 'border-rose-400', glow: 'bg-rose-300/35' },
+            { grad: ['from-amber-400', 'to-orange-500'], ring: 'border-amber-400', glow: 'bg-amber-300/35' },
+            { grad: ['from-emerald-400', 'to-teal-600'], ring: 'border-emerald-400', glow: 'bg-emerald-300/35' },
+            { grad: ['from-purple-500', 'to-violet-600'], ring: 'border-purple-400', glow: 'bg-purple-300/35' }
+        ];
+
+        function getMeta(num) {
+            // Hash the number so colour is fixed per number but has no range-position pattern.
+            // Simple multiply-xor hash: spreads uniformly across all 5 themes.
+            const h = (num * 2654435761) >>> 0; // Knuth multiplicative hash (32-bit)
+            return COLOR_THEMES[h % COLOR_THEMES.length];
+        }
+
+        // ── Crypto random ──────────────────────────────────────────────────────
+        function cryptoRandomInt(max) {
+            if (max <= 1) return 0;
+            if (window.crypto?.getRandomValues) {
+                const lim = Math.floor(0x100000000 / max) * max;
+                const buf = new Uint32Array(1);
+                let v; do { window.crypto.getRandomValues(buf); v = buf[0]; } while (v >= lim);
+                return v % max;
+            }
+            return Math.floor(Math.random() * max);
+        }
+        function cryptoRandomRange(a, b) { return a + cryptoRandomInt(b - a + 1); }
+
+        // ── Persistence ────────────────────────────────────────────────────────
+        function saveState() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) { } }
+        function loadState() {
+            try {
+                const p = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+                if (!p || typeof p.min !== 'number') return;
+                Object.assign(state, {
+                    min: p.min, max: p.max,
+                    calledHistory: Array.isArray(p.calledHistory)
+                        ? [...new Set(p.calledHistory)].filter(n => Number.isInteger(n) && n >= p.min && n <= p.max) : [],
+                    boardLocked: p.boardLocked === true,
+                    soundOn: typeof p.soundOn === 'boolean' ? p.soundOn : state.soundOn,
+                    autoStopShuffle: typeof p.autoStopShuffle === 'boolean' ? p.autoStopShuffle : state.autoStopShuffle,
+                    recentCount: typeof p.recentCount === 'number' ? Math.min(10, Math.max(1, p.recentCount)) : state.recentCount,
+                    darkMode: typeof p.darkMode === 'boolean' ? p.darkMode : state.darkMode
+                });
+            } catch (e) { }
+        }
+
+        // ── Audio ──────────────────────────────────────────────────────────────
+        function getAudioCtx() {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            return audioCtx;
+        }
+        // ── Shake sound (shaking.mp3) ──────────────────────────────────────────
+        const shakeAudio = new Audio('shaking.mp3');
+        shakeAudio.loop = true;
+
+        // If shaking.mp3 is missing or blocked, synthesize a rattle instead.
+        let shakeFileFailed = false;
+        shakeAudio.addEventListener('error', () => { shakeFileFailed = true; });
+
+        function playShakeClack() {
+            if (!state.soundOn) return;
+            try {
+                if (shakeFileFailed) { synthClack(); return; }
+                if (shakeAudio.paused) {
+                    shakeAudio.currentTime = 0;
+                    shakeAudio.play().catch(() => { shakeFileFailed = true; });
+                }
+            } catch (e) { }
+        }
+        function synthClack() {
+            const ctx = getAudioCtx(), len = Math.floor(ctx.sampleRate * .045);
+            const buf = ctx.createBuffer(1, len, ctx.sampleRate), data = buf.getChannelData(0);
+            for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3);
+            const src = ctx.createBufferSource(), filter = ctx.createBiquadFilter(), gain = ctx.createGain();
+            src.buffer = buf;
+            filter.type = 'bandpass';
+            filter.frequency.value = 1200 + Math.random() * 1800;
+            gain.gain.value = .25;
+            src.connect(filter); filter.connect(gain); gain.connect(ctx.destination);
+            src.start();
+        }
+
+        function stopShakeSound() {
+            try {
+                shakeAudio.pause();
+                shakeAudio.currentTime = 0;
+            } catch (e) { }
+        }
+        function playChime() {
+            if (!state.soundOn) return;
+            try {
+                const ctx = getAudioCtx(), now = ctx.currentTime;
+                [523.25, 659.25, 783.99].forEach((freq, i) => {
+                    const osc = ctx.createOscillator(), g = ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, now + i * .065);
+                    g.gain.setValueAtTime(.001, now + i * .065);
+                    g.gain.linearRampToValueAtTime(.11, now + i * .065 + .015);
+                    g.gain.exponentialRampToValueAtTime(.001, now + i * .065 + .35);
+                    osc.connect(g); g.connect(ctx.destination);
+                    osc.start(now + i * .065); osc.stop(now + i * .065 + .38);
+                });
+            } catch (e) { }
+        }
+
+        // ── Speech ─────────────────────────────────────────────────────────────
+        // Higher score = sounds more human
+        function voiceScore(v) {
+            let score = 0;
+            if (/natural|neural/i.test(v.name)) score += 8;
+            if (/premium|enhanced|siri/i.test(v.name)) score += 6;
+            if (/online|google/i.test(v.name)) score += 4;
+            if (/samantha|karen|daniel|aria|jenny|rosa|blessica|angelo/i.test(v.name)) score += 2;
+            if (/en[-_]PH/i.test(v.lang)) score += 1;
+            if (/espeak|compact|novelty|zarvox|albert|bells|bubbles|whisper/i.test(v.name)) score -= 10;
+            return score;
+        }
+        function pickBestVoice() {
+            if (!('speechSynthesis' in window)) return null;
+            const vs = window.speechSynthesis.getVoices() || [];
+            const english = vs.filter(v => /^en/i.test(v.lang)).sort((a, b) => voiceScore(b) - voiceScore(a));
+            return english[0] || vs[0] || null;
+        }
+        if ('speechSynthesis' in window) window.speechSynthesis.onvoiceschanged = () => { selectedVoice = pickBestVoice(); };
+        function speakNumber(n) {
+            if (!state.soundOn || !('speechSynthesis' in window)) return;
+            try {
+                window.speechSynthesis.cancel();
+                const u = new SpeechSynthesisUtterance(`Number ${n}`);
+                if (!selectedVoice) selectedVoice = pickBestVoice();
+                if (selectedVoice) u.voice = selectedVoice;
+                u.rate = .95; u.pitch = 1; window.speechSynthesis.speak(u);
+            } catch (e) { }
+        }
+
+        // ── Pulse ring ─────────────────────────────────────────────────────────
+        function triggerPulseRing(num) {
+            const meta = getMeta(num);
+            els.pulseRing.className = `pulse-ring ${meta.ring} animate-ring-pulse`;
+            setTimeout(() => { els.pulseRing.className = 'pulse-ring border-amber-400 opacity-0'; }, 850);
+        }
+
+        // ── Confetti ───────────────────────────────────────────────────────────
+        let confettiParticles = [], confettiRaf = null;
+        function resizeConfetti() {
+            const dpr = window.devicePixelRatio || 1;
+            els.confettiCanvas.width = window.innerWidth * dpr;
+            els.confettiCanvas.height = window.innerHeight * dpr;
+            els.confettiCanvas.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+        window.addEventListener('resize', resizeConfetti);
+        resizeConfetti();
+        function fireConfetti(x, y, count = 28) {
+            const cols = ['#3B82F6', '#F43F5E', '#F59E0B', '#10B981', '#8B5CF6'];
+            for (let i = 0; i < count; i++) {
+                const ang = (Math.PI * 2 * i) / count + (Math.random() - .5) * .4, sp = 3 + Math.random() * 6.5;
+                confettiParticles.push({
+                    x, y, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp - 2.5,
+                    size: 5 + Math.random() * 6, color: cols[i % cols.length],
+                    rotation: Math.random() * 360, vRot: (Math.random() - .5) * 12, life: 1, decay: .018 + Math.random() * .015
+                });
+            }
+            if (!confettiRaf) tickConfetti();
+        }
+        function tickConfetti() {
+            const ctx = els.confettiCanvas.getContext('2d');
+            ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+            confettiParticles.forEach(p => {
+                p.x += p.vx; p.y += p.vy; p.vy += .22; p.vx *= .985;
+                p.rotation += p.vRot; p.life -= p.decay;
+                if (p.life > 0) {
+                    ctx.save(); ctx.globalAlpha = Math.max(0, p.life); ctx.translate(p.x, p.y);
+                    ctx.rotate((p.rotation * Math.PI) / 180); ctx.fillStyle = p.color;
+                    ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * .65); ctx.restore();
+                }
+            });
+            confettiParticles = confettiParticles.filter(p => p.life > 0);
+            confettiRaf = confettiParticles.length ? requestAnimationFrame(tickConfetti) : null;
+        }
+
+        // ── Recall ─────────────────────────────────────────────────────────────
+        function recallNumber(num) {
+            if (num == null || isShuffling) return;
+            playChime(); speakNumber(num); triggerPulseRing(num);
+            els.bingoBall.classList.remove('animate-ball-bounce');
+            void els.bingoBall.offsetWidth;
+            els.bingoBall.classList.add('animate-ball-bounce');
+        }
+        function triggerBallCelebration() {
+            const r = els.bingoBall.getBoundingClientRect();
+            fireConfetti(r.left + r.width / 2, r.top + r.height / 2, 26);
+            triggerPulseRing(state.calledHistory[state.calledHistory.length - 1]);
+        }
+
+        // Blocks clicks and keyboard input behind the popup / dialog
+        function setPageLocked(locked) { document.querySelector('.page-wrap').inert = locked; }
+
+        // ── Confirm modal ──────────────────────────────────────────────────────
+        function showConfirm(title, msg, ok = 'Reset') {
+            return new Promise(res => {
+                els.modalTitle.textContent = title; els.modalMessage.textContent = msg; els.modalConfirm.textContent = ok;
+                els.confirmModal.classList.remove('hidden'); els.confirmModal.classList.add('flex');
+                setPageLocked(true);
+                els.modalCancel.focus();
+                const esc = e => { if (e.key === 'Escape') done(false); };
+                window.addEventListener('keydown', esc);
+                const done = v => {
+                    els.confirmModal.classList.add('hidden'); els.confirmModal.classList.remove('flex');
+                    setPageLocked(false);
+                    window.removeEventListener('keydown', esc);
+                    els.modalCancel.removeEventListener('click', no); els.modalConfirm.removeEventListener('click', yes);
+                    res(v);
+                };
+                const no = () => done(false), yes = () => done(true);
+                els.modalCancel.addEventListener('click', no); els.modalConfirm.addEventListener('click', yes);
+            });
+        }
+
+        // ── Errors ────────────────────────────────────────────────────────────
+        let errTimer = null;
+        function showInlineError(msg) {
+            els.manualError.textContent = msg; els.manualError.classList.remove('opacity-0');
+            els.manualForm.classList.remove('animate-shake'); void els.manualForm.offsetWidth;
+            els.manualForm.classList.add('animate-shake');
+            clearTimeout(errTimer); errTimer = setTimeout(() => els.manualError.classList.add('opacity-0'), 2600);
+        }
+        function showCustomError(msg) { els.customError.textContent = msg; els.customError.classList.remove('hidden'); }
+        function clearCustomError() { els.customError.textContent = ''; els.customError.classList.add('hidden'); }
+
+        // ── Game helpers ───────────────────────────────────────────────────────
+        function getUncalled() {
+            const s = new Set(state.calledHistory), a = [];
+            for (let i = state.min; i <= state.max; i++) if (!s.has(i)) a.push(i);
+            return a;
+        }
+        function fisherYates(arr) {
+            const c = [...arr];
+            for (let i = c.length - 1; i > 0; i--) { const j = cryptoRandomInt(i + 1);[c[i], c[j]] = [c[j], c[i]]; }
+            return c;
+        }
+        function syncPool() { ballPool = fisherYates(getUncalled()); }
+
+        // ── Shuffling (shared by Shuffle and Shake & Draw) ─────────────────────
+        let shuffleMode = null; // null | 'only' | 'draw'
+
+        function updateButtons() {
+            const total = state.max - state.min + 1, count = state.calledHistory.length;
+            const done = count >= total;
+            els.btnDraw.disabled = shuffleMode === 'only' || (done && !isShuffling);
+            els.btnShuffleOnly.disabled = shuffleMode === 'draw' || (done && !isShuffling);
+            els.btnRecall.disabled = !count || isShuffling;
+            els.btnUndo.disabled = !count || isShuffling;
+        }
+        function setDrawButton(icon, label, active) {
+            const idle = ['from-teal-500', 'to-emerald-500', 'hover:from-teal-400', 'hover:to-emerald-400'];
+            const busy = ['from-rose-500', 'to-orange-500', 'hover:from-rose-400', 'hover:to-orange-400'];
+            els.drawIcon.className = icon;
+            els.drawLabel.textContent = label;
+            els.btnDraw.classList.remove(...(active ? idle : busy));
+            els.btnDraw.classList.add(...(active ? busy : idle));
+        }
+        function startShuffle(mode) {
+            isShuffling = true; shuffleMode = mode;
+            els.bingoBall.classList.remove('animate-ball-bounce');
+            let ticks = 0;
+            const tick = () => {
+                // Numbers change every tick; colour changes less often to avoid harsh flashing
+                if (ticks++ % 6 === 0) {
+                    const m = getMeta(cryptoRandomRange(state.min, state.max));
+                    els.bingoBall.className = ballClass(m.grad[0], m.grad[1], 'animate-ball-shuffle');
+                }
+                els.ballNumber.textContent = cryptoRandomRange(state.min, state.max); playShakeClack();
+            };
+            tick();
+            shuffleInterval = setInterval(tick, 40);
+            updateButtons();
+        }
+        function endShuffle() {
+            clearInterval(shuffleInterval); shuffleInterval = null;
+            clearTimeout(shuffleTimeout); shuffleTimeout = null;
+            isShuffling = false; shuffleMode = null; currentShuffleTarget = null;
+            stopShakeSound();
+            els.bingoBall.classList.remove('animate-ball-shuffle');
+            els.shuffleOnlyIcon.classList.remove('fa-spin');
+            setDrawButton('fa-solid fa-dice', 'Shake & Draw', false);
+        }
+        function cancelShuffle() {
+            if (!isShuffling) return;
+            endShuffle(); renderHeroBall(false);
+        }
+
+        // ── Shuffle-only ───────────────────────────────────────────────────────
+        function shuffleOnly() {
+            if (isShuffling) { if (shuffleMode === 'only') cancelShuffle(); return; }
+            if (!getUncalled().length) return;
+            syncPool();
+            startShuffle('only');
+            els.shuffleOnlyIcon.classList.add('fa-spin');
+            shuffleTimeout = setTimeout(() => {
+                cancelShuffle();
+                if (state.calledHistory.length) triggerPulseRing(state.calledHistory[state.calledHistory.length - 1]);
+            }, cryptoRandomRange(1200, 2200));
+        }
+
+        // ── Draw Pop Overlay ───────────────────────────────────────────────────
+        let overlayActive = false;
+
+        function showDrawOverlay(num) {
+            return new Promise(resolve => {
+                if (overlayActive) { resolve(); return; }
+                overlayActive = true;
+                setPageLocked(true);
+                const m = getMeta(num);
+
+                // Set colour classes on the overlay ball
+                els.overlayBall.classList.remove(...COLOR_THEMES.flatMap(t => t.grad));
+                els.overlayBall.classList.add(m.grad[0], m.grad[1]);
+                els.overlayNumber.textContent = num;
+
+                const ov = els.drawOverlay;
+                ov.classList.remove('popping-out', 'leaving');
+                ov.classList.add('active', 'popping-in');
+
+                let dismissed = false;
+                function dismiss() {
+                    if (dismissed) return;
+                    dismissed = true;
+                    clearTimeout(holdTimer);
+                    ov.removeEventListener('click', dismiss);
+                    ov.classList.remove('popping-in');
+                    ov.classList.add('popping-out', 'leaving');
+                    setTimeout(() => {
+                        ov.classList.remove('active', 'popping-out', 'leaving');
+                        overlayActive = false;
+                        setPageLocked(false);
+                        resolve();
+                    }, 500);
+                }
+
+                // Auto-dismiss after pop-in (0.6s) + hold (1.4s)
+                const holdTimer = setTimeout(dismiss, 2000);
+
+                // Click anywhere to dismiss early
+                ov.addEventListener('click', dismiss);
+            });
+        }
+
+        // ── Commit ─────────────────────────────────────────────────────────────
+        function commitNumber(num, confetti = false) {
+            state.calledHistory.push(num);
+            ballPool = ballPool.filter(n => n !== num);
+            lastAnimatedNum = num;
+            saveState(); playChime(); speakNumber(num);
+            // Show big pop overlay, then update the board after it dismisses
+            showDrawOverlay(num).then(() => {
+                renderAll(true);
+                if (confetti) triggerBallCelebration();
+            });
+        }
+
+        // ── Draw ───────────────────────────────────────────────────────────────
+        function drawRandomWithShuffle() {
+            if (overlayActive) return;
+            if (isShuffling) {
+                if (shuffleMode === 'draw' && !state.autoStopShuffle) stopAndRevealShuffle();
+                return;
+            }
+            const rem = getUncalled();
+            if (!rem.length) return;
+            if (!ballPool.length) syncPool();
+            const vp = ballPool.filter(n => rem.includes(n));
+            currentShuffleTarget = vp.length ? vp[cryptoRandomInt(vp.length)] : rem[cryptoRandomInt(rem.length)];
+            startShuffle('draw');
+            if (state.autoStopShuffle) setDrawButton('fa-solid fa-spinner fa-spin', 'Shaking…', true);
+            else setDrawButton('fa-solid fa-stop', 'Stop & Call', true);
+            if (state.autoStopShuffle) shuffleTimeout = setTimeout(stopAndRevealShuffle, cryptoRandomRange(1800, 4500));
+        }
+        function stopAndRevealShuffle() {
+            if (!isShuffling || shuffleMode !== 'draw') return;
+            const t = currentShuffleTarget;
+            endShuffle();
+            if (t != null) commitNumber(t, true);
+        }
+
+        // ── Range change ───────────────────────────────────────────────────────
+        async function changeRange(a, b) {
+            a = parseInt(a, 10); b = parseInt(b, 10);
+            if (isNaN(a) || isNaN(b) || a < 0 || b <= a || (b - a + 1) > 150) {
+                showCustomError('Enter valid Min < Max (up to 150 numbers).');
+                showInlineError('Pick a valid range (max 150 numbers).'); return;
+            }
+            clearCustomError();
+            cancelShuffle();
+            if (state.calledHistory.length && (a !== state.min || b !== state.max)) {
+                if (!await showConfirm('Change Range?', `Switching to ${a}–${b} will reset your current game.`, 'Switch')) return;
+            }
+            state.min = a; state.max = b; state.calledHistory = []; ballPool = []; lastAnimatedNum = null;
+            showCustomDrawer(false); saveState(); renderAll(false);
+        }
+        function showCustomDrawer(show) {
+            if (show) { els.customDrawer.classList.remove('hidden'); els.customDrawer.classList.add('flex'); }
+            else { els.customDrawer.classList.remove('flex'); els.customDrawer.classList.add('hidden'); }
+        }
+
+        // ── Board tile toggle ──────────────────────────────────────────────────
+        function toggleBoardTile(num) {
+            if (isShuffling) return;
+            if (state.boardLocked) { nudgeLock(); return; }
+            const idx = state.calledHistory.indexOf(num);
+            if (idx >= 0) { state.calledHistory.splice(idx, 1); lastAnimatedNum = null; }
+            else { state.calledHistory.push(num); lastAnimatedNum = num; playChime(); speakNumber(num); }
+            saveState(); renderAll(false);
+        }
+
+        // ── Board lock ─────────────────────────────────────────────────────────
+        // Tap to lock. Press and hold to unlock, so a stray tap can't undo it.
+        const HOLD_MS = 1500;
+        const btnLock = document.getElementById('btn-lock');
+        let holdUnlock = null, justUnlocked = false;
+
+        function renderLock() {
+            const on = state.boardLocked;
+            document.getElementById('icon-lock').className = `fa-solid ${on ? 'fa-lock text-amber-500' : 'fa-lock-open'} mr-1`;
+            document.getElementById('label-lock').textContent = on ? 'Locked' : 'Lock';
+            document.getElementById('board-hint').textContent = on ? 'Hold the button to unlock' : 'Tap any tile to toggle';
+            btnLock.title = on ? 'Press and hold to unlock the board' : 'Lock the board';
+            els.masterBoard.classList.toggle('board-locked', on);
+        }
+        function setLock(on) { state.boardLocked = on; saveState(); renderLock(); }
+        function nudgeLock() {
+            btnLock.classList.remove('animate-shake'); void btnLock.offsetWidth;
+            btnLock.classList.add('animate-shake');
+        }
+        function startHold() {
+            if (!state.boardLocked || holdUnlock) return;
+            btnLock.classList.add('holding');
+            holdUnlock = setTimeout(() => { cancelHold(); justUnlocked = true; setLock(false); }, HOLD_MS);
+        }
+        function cancelHold() {
+            clearTimeout(holdUnlock); holdUnlock = null;
+            btnLock.classList.remove('holding');
+        }
+        btnLock.addEventListener('pointerdown', () => { justUnlocked = false; startHold(); });
+        ['pointerup', 'pointerleave', 'pointercancel', 'blur', 'keyup'].forEach(ev => btnLock.addEventListener(ev, cancelHold));
+        btnLock.addEventListener('keydown', e => {
+            if (e.key !== 'Enter' && e.code !== 'Space') return;
+            e.preventDefault(); e.stopPropagation();   // don't also draw a number
+            if (e.repeat) return;
+            if (state.boardLocked) { justUnlocked = false; startHold(); } else setLock(true);
+        });
+        btnLock.addEventListener('click', () => {
+            if (justUnlocked) { justUnlocked = false; return; }   // release after a hold
+            if (state.boardLocked) nudgeLock(); else setLock(true);
+        });
+        btnLock.addEventListener('contextmenu', e => e.preventDefault());
+
+        // ── Rendering ──────────────────────────────────────────────────────────
+        function renderTopBar() {
+            renderLock();
+            const is50 = state.min === 1 && state.max === 50, is75 = state.min === 1 && state.max === 75;
+            const on = 'pill-btn active px-3 py-1 rounded-lg font-bold transition';
+            const off = 'pill-btn px-3 py-1 rounded-lg font-bold transition';
+            els.pill50.className = is50 ? on : off;
+            els.pill75.className = is75 ? on : off;
+            els.pillCustom.className = (!is50 && !is75 ? on : off) + ' flex items-center gap-1';
+            els.customMin.value = state.min; els.customMax.value = state.max;
+            els.boardBadge.textContent = `${state.min}–${state.max}`;
+            els.iconSound.className = state.soundOn ? 'fa-solid fa-volume-high text-teal-500' : 'fa-solid fa-volume-xmark text-slate-400';
+            els.labelSound.textContent = state.soundOn ? 'On' : 'Off';
+            // Dark mode button
+            els.iconDarkmode.className = state.darkMode ? 'fa-solid fa-sun text-amber-400' : 'fa-solid fa-moon text-slate-400';
+            els.labelDarkmode.textContent = state.darkMode ? 'Light' : 'Dark';
+            // Shuffle mode buttons
+            els.modeAuto.className = state.autoStopShuffle ? 'mode-btn active-auto   px-2.5 py-1 rounded-lg font-bold transition' : 'mode-btn px-2.5 py-1 rounded-lg font-bold transition';
+            els.modeManual.className = !state.autoStopShuffle ? 'mode-btn active-manual px-2.5 py-1 rounded-lg font-bold transition' : 'mode-btn px-2.5 py-1 rounded-lg font-bold transition';
+        }
+
+        function renderHeroBall(bounce = false) {
+            const total = state.max - state.min + 1, count = state.calledHistory.length;
+            els.statCalled.textContent = count; els.statTotal.textContent = total;
+            els.statLeft.textContent = Math.max(0, total - count);
+            els.progressBar.style.width = `${Math.round((count / total) * 100)}%`;
+            const latest = state.calledHistory[state.calledHistory.length - 1];
+            updateButtons();
+            if (latest == null) {
+                els.ballNumber.textContent = '?';
+                els.bingoBall.className = `${BALL_BASE} ball-idle`;
+                els.heroGlow.className = 'absolute w-80 h-80 rounded-full bg-amber-200/30 blur-3xl -top-10 pointer-events-none transition-colors duration-500';
+                return;
+            }
+            const m = getMeta(latest);
+            els.ballNumber.textContent = latest;
+            els.bingoBall.className = ballClass(m.grad[0], m.grad[1], bounce ? 'animate-ball-bounce' : '');
+            els.heroGlow.className = `absolute w-80 h-80 rounded-full ${m.glow} blur-3xl -top-10 pointer-events-none transition-colors duration-500`;
+        }
+
+        function renderCalledPanel() {
+            if (!els.calledPanel) return;
+            const history = state.calledHistory; // chronological order, oldest first
+            const latest = history[history.length - 1];
+
+            // Update badge count
+            if (els.calledCountBadge) els.calledCountBadge.textContent = history.length;
+
+            if (!history.length) {
+                els.calledPanel.innerHTML = '<p class="called-empty">No numbers called yet.</p>';
+                return;
+            }
+
+            // Build rows: #1 at top (first drawn), latest at bottom
+            let html = '';
+            history.forEach((num, idx) => {
+                const m = getMeta(num);
+                const isLatest = num === latest;
+                const isNew = isLatest && num === lastAnimatedNum;
+                html += `
+                <div class="called-row${isNew ? ' called-new' : ''}">
+                    <span class="called-seq">#${idx + 1}</span>
+                    <button type="button" data-recall="${num}" title="Tap to repeat ${num}"
+                        class="called-ball bg-gradient-to-br ${m.grad[0]} ${m.grad[1]}${isLatest ? ' is-latest' : ''}">
+                        ${num}
+                    </button>
+                </div>`;
+            });
+
+            els.calledPanel.innerHTML = html;
+
+            // Attach recall listeners
+            els.calledPanel.querySelectorAll('[data-recall]').forEach(b => {
+                b.addEventListener('click', () => recallNumber(parseInt(b.dataset.recall, 10)));
+            });
+
+            // Auto-scroll to the latest entry (bottom)
+            els.calledPanel.scrollTop = els.calledPanel.scrollHeight;
+        }
+
+        function renderMasterBoard() {
+            const called = new Set(state.calledHistory), latest = state.calledHistory[state.calledHistory.length - 1];
+            els.masterBoard.style.cssText = 'display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:clamp(2px,0.4vw,6px)';
+            let html = '';
+            for (let n = state.min; n <= state.max; n++) {
+                const on = called.has(n), lat = n === latest, m = getMeta(n);
+                const anim = on && n === lastAnimatedNum ? 'animate-tile-flip' : '';
+                const glow = lat ? 'tile-latest-glow ring-2 ring-amber-300 z-10' : '';
+                if (on) {
+                    html += `<button type="button" data-num="${n}"
+                        class="aspect-square rounded-lg bg-gradient-to-br ${m.grad[0]} ${m.grad[1]} text-white font-display font-bold flex items-center justify-center shadow-sm cursor-pointer transition hover:scale-105 ${anim} ${glow}"
+                        style="font-size:clamp(.55rem,1.3vw,.875rem)">${n}</button>`;
+                } else {
+                    html += `<button type="button" data-num="${n}"
+                        class="tile-uncalled aspect-square rounded-lg font-display font-semibold flex items-center justify-center cursor-pointer transition"
+                        style="font-size:clamp(.55rem,1.3vw,.875rem)">${n}</button>`;
+                }
+            }
+            els.masterBoard.innerHTML = html;
+            els.masterBoard.querySelectorAll('[data-num]').forEach(b => {
+                b.addEventListener('click', () => toggleBoardTile(parseInt(b.dataset.num, 10)));
+            });
+        }
+
+        function renderAll(bounce = false) {
+            renderTopBar(); renderHeroBall(bounce); renderCalledPanel(); renderMasterBoard();
+        }
+
+        // ── Event bindings ─────────────────────────────────────────────────────
+        els.pill50.addEventListener('click', () => changeRange(1, 50));
+        els.pill75.addEventListener('click', () => changeRange(1, 75));
+        els.pillCustom.addEventListener('click', () => {
+            clearCustomError(); els.customMin.value = state.min; els.customMax.value = state.max;
+            showCustomDrawer(els.customDrawer.classList.contains('hidden'));
+            if (!els.customDrawer.classList.contains('hidden')) els.customMin.focus();
+        });
+        els.btnApplyCustom.addEventListener('click', () => changeRange(els.customMin.value, els.customMax.value));
+        els.customMin.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); changeRange(els.customMin.value, els.customMax.value); } });
+        els.customMax.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); changeRange(els.customMin.value, els.customMax.value); } });
+
+        els.modeAuto.addEventListener('click', () => { if (isShuffling) return; state.autoStopShuffle = true; saveState(); renderTopBar(); });
+        els.modeManual.addEventListener('click', () => { if (isShuffling) return; state.autoStopShuffle = false; saveState(); renderTopBar(); });
+
+        els.btnReset.addEventListener('click', async () => {
+            cancelShuffle();
+            if (!state.calledHistory.length) return;
+            if (!await showConfirm('Reset Board?', 'Clear all called numbers to start a new game?', 'Reset')) return;
+            state.calledHistory = []; ballPool = []; lastAnimatedNum = null; saveState(); renderAll(false);
+        });
+        els.btnSound.addEventListener('click', () => {
+            state.soundOn = !state.soundOn;
+            if (!state.soundOn) { stopShakeSound(); window.speechSynthesis?.cancel(); }
+            saveState(); renderTopBar();
+        });
+
+        els.btnDraw.addEventListener('click', drawRandomWithShuffle);
+        els.btnShuffleOnly.addEventListener('click', shuffleOnly);
+
+        els.btnRecall.addEventListener('click', () => {
+            if (!state.calledHistory.length || isShuffling) return;
+            recallNumber(state.calledHistory[state.calledHistory.length - 1]);
+        });
+        els.bingoBall.addEventListener('click', () => {
+            if (isShuffling) { if (!state.autoStopShuffle) stopAndRevealShuffle(); return; }
+            if (!state.calledHistory.length) return;
+            recallNumber(state.calledHistory[state.calledHistory.length - 1]);
+        });
+        els.btnUndo.addEventListener('click', () => {
+            if (!state.calledHistory.length || isShuffling) return;
+            state.calledHistory.pop(); lastAnimatedNum = null; saveState(); renderAll(false);
+        });
+        els.manualForm.addEventListener('submit', e => {
+            e.preventDefault(); if (isShuffling) return;
+            const n = parseInt(els.manualInput.value, 10);
+            if (isNaN(n) || n < state.min || n > state.max) { showInlineError(`Enter a number between ${state.min} and ${state.max}.`); return; }
+            if (state.calledHistory.includes(n)) { showInlineError(`${n} has already been called.`); return; }
+            els.manualInput.value = ''; commitNumber(n, true);
+        });
+
+        window.addEventListener('keydown', e => {
+            if (['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+            if (overlayActive || !els.confirmModal.classList.contains('hidden')) return;
+            if (e.ctrlKey || e.metaKey || e.altKey) return;
+            if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) drawRandomWithShuffle(); }
+            else if (e.key === 'r' || e.key === 'R') { if (state.calledHistory.length && !isShuffling) recallNumber(state.calledHistory[state.calledHistory.length - 1]); }
+        });
+
+        // ── Dark Mode ──────────────────────────────────────────────────────────
+        function applyDarkMode() {
+            if (state.darkMode) {
+                document.documentElement.classList.add('dark');
+            } else {
+                document.documentElement.classList.remove('dark');
+            }
+        }
+        function toggleDarkMode() {
+            state.darkMode = !state.darkMode;
+            applyDarkMode();
+            saveState();
+            renderTopBar();
+        }
+        els.btnDarkmode.addEventListener('click', toggleDarkMode);
+
+        // ── Fullscreen ─────────────────────────────────────────────────────────
+        function isFull() { return !!(document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement || document.msFullscreenElement); }
+        function updateFsIcon() { els.iconFullscreen.className = isFull() ? 'fa-solid fa-compress text-teal-500' : 'fa-solid fa-expand'; }
+        function toggleFullscreen() {
+            if (!isFull()) {
+                const e = document.documentElement;
+                (e.requestFullscreen || e.webkitRequestFullscreen || e.mozRequestFullScreen || e.msRequestFullscreen || function () { }).call(e);
+            } else {
+                (document.exitFullscreen || document.webkitExitFullscreen || document.mozCancelFullScreen || document.msExitFullscreen || function () { }).call(document);
+            }
+        }
+        els.btnFullscreen.addEventListener('click', toggleFullscreen);
+        // Some phones (e.g. iPhone) don't support fullscreen: hide the button there
+        if (!(document.fullscreenEnabled || document.webkitFullscreenEnabled)) els.btnFullscreen.style.display = 'none';
+        ['fullscreenchange', 'webkitfullscreenchange', 'mozfullscreenchange', 'MSFullscreenChange']
+            .forEach(ev => document.addEventListener(ev, updateFsIcon));
+
+        // ── Init ───────────────────────────────────────────────────────────────
+        window.addEventListener('DOMContentLoaded', () => { loadState(); applyDarkMode(); renderAll(false); });
+    </script>
+
+    <script>
+        // ══ Fun effects (decoration only: game logic lives in the script above) ══
+        (() => {
+            const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            const colors = ['#3B82F6', '#F43F5E', '#F59E0B', '#10B981', '#8B5CF6'];
+            const rnd = (a, b) => a + Math.random() * (b - a);
+            const tile = n => els.masterBoard.querySelector(`[data-num="${n}"]`);
+
+            // Tap ripple on every button and the big ball
+            document.addEventListener('pointerdown', e => {
+                if (calm || !e.target.closest('button, #bingo-ball')) return;
+                const r = document.createElement('span');
+                r.className = 'fx-ripple';
+                r.style.left = e.clientX + 'px'; r.style.top = e.clientY + 'px';
+                document.body.appendChild(r);
+                setTimeout(() => r.remove(), 500);
+            });
+
+            const rays = document.createElement('div');
+            rays.id = 'fx-rays';
+            els.drawOverlay.insertBefore(rays, els.overlayBall);
+            if (calm) return;
+
+            // Drifting background bubbles
+            const bubbles = document.createElement('div');
+            bubbles.id = 'fx-bubbles';
+            for (let i = 0; i < 14; i++) {
+                const b = document.createElement('i'), size = rnd(24, 70);
+                b.style.cssText = `width:${size}px;height:${size}px;left:${rnd(0, 95)}%;background:${colors[i % 5]};` +
+                    `animation-duration:${rnd(14, 30)}s;animation-delay:-${rnd(0, 30)}s`;
+                bubbles.appendChild(b);
+            }
+            document.body.appendChild(bubbles);
+            document.body.style.isolation = 'isolate'; // keeps bubbles above the page colour
+
+            // Big ball floats, and tilts toward the pointer
+            const holder = els.bingoBall.parentElement, hero = holder.parentElement;
+            holder.classList.add('fx-float');
+            hero.addEventListener('pointermove', e => {
+                const r = holder.getBoundingClientRect();
+                const x = (e.clientX - r.left - r.width / 2) / r.width, y = (e.clientY - r.top - r.height / 2) / r.height;
+                holder.style.transform = `perspective(600px) rotateX(${-y * 18}deg) rotateY(${x * 18}deg)`;
+            });
+            hero.addEventListener('pointerleave', () => holder.style.transform = '');
+
+            // While shuffling, a spotlight hops around the uncalled tiles
+            let scanTimer = null;
+            const clearScan = () => els.masterBoard.querySelectorAll('.fx-scan').forEach(t => t.classList.remove('fx-scan'));
+            const baseStart = startShuffle, baseEnd = endShuffle;
+            startShuffle = mode => {
+                baseStart(mode);
+                scanTimer = setInterval(() => {
+                    clearScan();
+                    const free = els.masterBoard.querySelectorAll('.tile-uncalled');
+                    if (free.length) free[cryptoRandomInt(free.length)].classList.add('fx-scan');
+                }, 50);
+            };
+            endShuffle = () => { clearInterval(scanTimer); clearScan(); baseEnd(); };
+
+            // Ripple of bounces spreading out from a tile
+            function wave(num) {
+                const origin = tile(num);
+                if (!origin) return;
+                const o = origin.getBoundingClientRect();
+                els.masterBoard.querySelectorAll('[data-num]').forEach(t => {
+                    if (t === origin) return;
+                    const r = t.getBoundingClientRect(), d = Math.hypot(r.x - o.x, r.y - o.y);
+                    if (d > o.width * 4) return;
+                    setTimeout(() => { t.classList.add('fx-wave'); setTimeout(() => t.classList.remove('fx-wave'), 500); }, d * 1.6);
+                });
+            }
+
+            // A small ball flies from the popup to its place on the board
+            function flyToBoard(num) {
+                const t = tile(num);
+                if (!t) return;
+                const r = t.getBoundingClientRect();
+                if (r.top < 0 || r.bottom > innerHeight) return; // board is off screen (small phones)
+                const f = document.createElement('div'), m = getMeta(num), size = 90;
+                f.className = `fx-flyer bg-gradient-to-br ${m.grad[0]} ${m.grad[1]}`;
+                f.textContent = num;
+                f.style.cssText = `width:${size}px;height:${size}px;left:${innerWidth / 2 - size / 2}px;top:${innerHeight / 2 - size / 2}px`;
+                document.body.appendChild(f);
+                const dx = r.left + r.width / 2 - innerWidth / 2, dy = r.top + r.height / 2 - innerHeight / 2;
+                f.animate([
+                    { transform: 'translate(0,0) scale(1) rotate(0)' },
+                    { transform: `translate(${dx / 2}px,${dy / 2 - 120}px) scale(1.2) rotate(200deg)`, offset: .45 },
+                    { transform: `translate(${dx}px,${dy}px) scale(${r.width / size}) rotate(360deg)` }
+                ], { duration: 700, easing: 'ease-in-out' }).onfinish = () => {
+                    f.remove();
+                    fireConfetti(r.left + r.width / 2, r.top + r.height / 2, 14);
+                    wave(num);
+                };
+            }
+
+            const baseOverlay = showDrawOverlay;
+            showDrawOverlay = num => {
+                const done = baseOverlay(num);
+                setTimeout(() => fireConfetti(innerWidth / 2, innerHeight / 2, 60), 300);
+                return done.then(() => {
+                    setTimeout(() => {   // runs after the board has been redrawn
+                        flyToBoard(num);
+                    }, 0);
+                });
+            };
+        })();
+    </script>
+
+    <script>
+        // ══ Winner celebration: the last number called wins ══
+        (() => {
+            const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            let party = null;
+
+            // Your own ending audio: keep this file in the same folder as the page
+            const winnerClip = new Audio('winner audio.m4a');
+            winnerClip.preload = 'auto';
+            winnerClip.addEventListener('loadedmetadata', () => { window.winnerClipReady = true; });
+
+            function fanfare() {
+                if (!state.soundOn) return;
+                try {
+                    const ctx = getAudioCtx(), now = ctx.currentTime;
+                    // [pitch, start, length]
+                    [[523, 0, .14], [523, .15, .14], [523, .3, .14], [698, .45, .45], [587, .95, .14], [698, 1.1, .14], [880, 1.25, .9], [698, 1.25, .9], [523, 1.25, .9]]
+                        .forEach(([freq, at, len]) => {
+                            brass(freq, freq, at, len, .09);
+                        });
+                    playEffect('👏 Palakpak');
+                } catch (e) { }
+            }
+
+            function close() {
+                clearInterval(party); party = null;
+                winnerClip.pause();
+                document.getElementById('winner')?.remove();
+                window.speechSynthesis?.cancel();
+                setPageLocked(false);
+            }
+
+            function show() {
+                const num = state.calledHistory[state.calledHistory.length - 1];
+                if (getUncalled().length || document.getElementById('winner')) return;
+                const box = document.createElement('div');
+                box.id = 'winner';
+                box.setAttribute('role', 'dialog');
+                box.innerHTML = `<div class="w-rays"></div><div class="w-trophy">🏆</div><h2>WINNER!</h2>
+                <div class="w-ball"><span>${num}</span></div>
+                <p style="font-size:1.4rem">Number ${num} is the game winner!</p>
+                <div class="w-buttons"><button type="button" data-close>Close</button><button type="button" data-new>New Game</button></div>`;
+                document.body.appendChild(box);
+                setPageLocked(true);
+                box.querySelector('[data-close]').onclick = close;
+                box.querySelector('[data-new]').onclick = () => {
+                    close();
+                    state.calledHistory = []; ballPool = []; lastAnimatedNum = null;
+                    saveState(); renderAll(false);
+                };
+
+                // Built-in trumpet and announcement, used only if your audio can't play
+                const builtIn = () => {
+                    if (!box.isConnected) return;
+                    fanfare();
+                    setTimeout(() => {   // announce after the trumpet
+                        if (!box.isConnected || !state.soundOn || !window.speechSynthesis) return;
+                        window.speechSynthesis.cancel();
+                        const u = new SpeechSynthesisUtterance(`Congratulations! Number ${num} is the winner!`);
+                        const v = selectedVoice || pickBestVoice(); if (v) u.voice = v;
+                        u.pitch = 1.2;
+                        window.speechSynthesis.speak(u);
+                    }, 2200);
+                };
+                if (!state.soundOn) { /* muted */ }
+                else if (window.winnerClipReady) {
+                    window.speechSynthesis?.cancel();
+                    winnerClip.currentTime = 0;
+                    winnerClip.play().catch(builtIn);
+                } else builtIn();
+
+                if (calm) return;
+                let bursts = 0;
+                const burst = () => {
+                    fireConfetti((.1 + Math.random() * .8) * innerWidth, (.1 + Math.random() * .5) * innerHeight, 40);
+                    if (++bursts >= 40) clearInterval(party);   // about 14 seconds
+                };
+                burst(); party = setInterval(burst, 350);
+            }
+
+            window.addEventListener('keydown', e => { if (e.key === 'Escape' && document.getElementById('winner')) close(); });
+            els.btnSound.addEventListener('click', () => { if (!state.soundOn) winnerClip.pause(); });
+
+            // After a drawn or typed number...
+            const baseOverlay = showDrawOverlay;
+            showDrawOverlay = num => baseOverlay(num).then(() => { setTimeout(show, 900); });
+            // ...or after tapping the final tile on the board
+            const baseToggle = toggleBoardTile;
+            toggleBoardTile = num => {
+                const before = state.calledHistory.length;
+                baseToggle(num);
+                if (state.calledHistory.length > before) show();
+            };
+        })();
+    </script>
+
+    <script>
+        // ══ Sound engine: every effect is generated here, no files needed ══
+        let sfxNodes = null;
+        function sfxBus() {
+            const ctx = getAudioCtx();
+            if (sfxNodes?.ctx === ctx) return sfxNodes;
+            const input = ctx.createGain(), comp = ctx.createDynamicsCompressor(), out = ctx.createGain();
+            const room = ctx.createConvolver(), wet = ctx.createGain();
+            // Small-room echo so effects don't sound dry and beepy
+            const len = Math.floor(ctx.sampleRate * .9), ir = ctx.createBuffer(2, len, ctx.sampleRate);
+            for (let c = 0; c < 2; c++) {
+                const d = ir.getChannelData(c);
+                for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3);
+            }
+            room.buffer = ir; wet.gain.value = .18; out.gain.value = .8;
+            input.connect(comp); input.connect(room); room.connect(wet); wet.connect(comp);
+            comp.connect(out); out.connect(ctx.destination);
+            const noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate), n = noiseBuf.getChannelData(0);
+            for (let i = 0; i < n.length; i++) n[i] = Math.random() * 2 - 1;
+            return sfxNodes = { ctx, input, noiseBuf };
+        }
+        function envelope(at, len, vol, attack = .012) {
+            const { ctx, input } = sfxBus(), t = ctx.currentTime + at, g = ctx.createGain();
+            g.gain.setValueAtTime(.0001, t);
+            g.gain.linearRampToValueAtTime(vol, t + attack);
+            g.gain.setTargetAtTime(.0001, t + Math.max(attack, len * .6), len * .12);
+            g.connect(input);
+            return g;
+        }
+        function filterNode(type, freq, q, dest) {
+            const f = sfxBus().ctx.createBiquadFilter();
+            f.type = type; f.frequency.value = freq; f.Q.value = q;
+            f.connect(dest);
+            return f;
+        }
+        // A pitched note; "wobble" adds vibrato [speed, depth]
+        function tone(wave, from, to, at, len, vol, dest, wobble, attack) {
+            const { ctx } = sfxBus(), t = ctx.currentTime + at, osc = ctx.createOscillator();
+            osc.type = wave;
+            osc.frequency.setValueAtTime(from, t);
+            osc.frequency.exponentialRampToValueAtTime(to, t + len);
+            if (wobble) {
+                const lfo = ctx.createOscillator(), depth = ctx.createGain();
+                lfo.frequency.value = wobble[0]; depth.gain.value = wobble[1];
+                lfo.connect(depth); depth.connect(osc.frequency);
+                lfo.start(t); lfo.stop(t + len + .1);
+            }
+            osc.connect(dest || envelope(at, len, vol, attack));
+            osc.start(t); osc.stop(t + len + .1);
+        }
+        function noise(at, len, type, freq, q, vol, attack = .003) {
+            const { ctx, noiseBuf } = sfxBus(), src = ctx.createBufferSource();
+            src.buffer = noiseBuf;
+            src.connect(filterNode(type, freq, q, envelope(at, len, vol, attack)));
+            src.start(ctx.currentTime + at, Math.random()); src.stop(ctx.currentTime + at + len + .1);
+        }
+        // Trumpet / trombone: two slightly detuned saws with a filter that opens ("wah")
+        function brass(from, to, at, len, vol) {
+            const { ctx } = sfxBus(), t = ctx.currentTime + at;
+            const f = filterNode('lowpass', 400, 3, envelope(at, len, vol, .04));
+            f.frequency.setValueAtTime(400, t);
+            f.frequency.linearRampToValueAtTime(2600, t + Math.min(.12, len / 2));
+            f.frequency.linearRampToValueAtTime(900, t + len);
+            [1, 1.006].forEach(d => tone('sawtooth', from * d, to * d, at, len, vol, f, len > .5 ? [5.5, from * .012] : null));
+        }
+        const many = (n, fn) => { for (let i = 0; i < n; i++) fn(i); };
+        const EFFECTS = {
+            '🌀 Boing': () => {
+                tone('sine', 130, 420, 0, .9, .35, null, [13, 90]);
+                tone('triangle', 260, 840, 0, .6, .08, null, [13, 150]);
+            },
+            '🥁 Drumroll': () => {
+                many(34, i => { const at = i * .042; noise(at, .07, 'bandpass', 1800, .7, .07 + i * .006); tone('triangle', 190, 150, at, .05, .05 + i * .003); });
+                noise(1.45, 1.4, 'highpass', 5000, .5, .45);                  // cymbal
+                tone('sine', 140, 45, 1.45, .35, .6);                          // kick
+            },
+            '📢 Airhorn': () => [[0, .14], [.2, .14], [.4, .9]].forEach(([at, len]) => {
+                const f = filterNode('lowpass', 3200, 1, envelope(at, len * 1.3, .13, .02));
+                [466, 470, 587, 592, 698].forEach(hz => tone('sawtooth', hz * .94, hz, at, len, .13, f));
+            }),
+            '🦆 Quack': () => [0, .27].forEach(at => {
+                const t = sfxBus().ctx.currentTime + at, f = filterNode('bandpass', 1400, 5, envelope(at, .24, .7));
+                f.frequency.setValueAtTime(1500, t); f.frequency.exponentialRampToValueAtTime(700, t + .2);
+                tone('sawtooth', 310, 230, at, .2, .7, f);
+            }),
+            '👏 Palakpak': () => many(220, () => {
+                const at = Math.random() * 2.6, swell = Math.sin(Math.PI * (at + .15) / 2.9);
+                noise(at, .035, 'bandpass', 900 + Math.random() * 1800, 1.2, .08 + .22 * swell);
+            }),
+            '😂 Tawa': () => many(7, i => {                                    // "ha ha ha"
+                const at = i * .17, pitch = 330 - i * 18;
+                const env = envelope(at, .15, .5, .025);
+                [[800, 6], [1200, 8], [2600, 10]].forEach(([hz, q]) =>
+                    tone('sawtooth', pitch * 1.12, pitch * .85, at, .13, .5, filterNode('bandpass', hz, q, env)));
+                noise(at, .05, 'bandpass', 1300, 1, .12);
+            }),
+            '🎢 Sipol': () => {
+                tone('sine', 700, 1900, 0, .45, .2, null, [6, 20], .05);
+                tone('sine', 1700, 600, .55, .8, .2, null, [6, 25], .05);
+                noise(0, .45, 'bandpass', 1800, 8, .05, .05); noise(.55, .8, 'bandpass', 1200, 8, .05, .05);
+            },
+            '💓 Kaba': () => many(4, i => [0, .2].forEach((gap, j) => {
+                tone('sine', 110, 40, i * .72 + gap, .22, j ? .5 : .8);
+                noise(i * .72 + gap, .06, 'lowpass', 180, 1, .4);
+            }))
+        };
+        function playEffect(name) { if (state.soundOn) { try { EFFECTS[name](); } catch (e) { } } }
+    </script>
+    <script>
+        // ══ Taunts: every number called is "out", except the last one (the winner) ══
+        (() => {
+            // Voice priority: your in-game recording, then an mp3 named "file" beside this page,
+            // then the device voice. "say" / "esp" are spellings for English / Spanish voices.
+            // "sting" is a short musical tag: notes are [start pitch, end pitch, start time, length]
+            const TAUNTS = [
+                { text: 'Aray ko po!', file: 'aray-ko-po.mp3', say: 'Ah-rye ko po!', sting: () => { tone('sine', 1100, 260, 0, .35, .25, null, [18, 40]); } },
+                { text: 'Out ka na!', file: 'out-kana.mp3', say: 'Out kah nah!', sting: () => horn([[311, 300, 0, .25], [294, 285, .28, .25], [277, 268, .56, .25], [262, 230, .84, .9]]) },
+                { text: 'Talo na yan!', file: 'talo-na-yan.mp3', say: 'Tah-lo nah yahn!', sting: () => horn([[233, 230, 0, .3], [175, 120, .32, .8]]) },
+                { text: 'Out ka na ngani!', file: 'out-kana-ngani.mp3', say: 'Out kah nah ngah-nee!', sting: () => playEffect('🌀 Boing') },
+                { text: 'Jusko po!', file: 'jusko-po.mp3', say: 'Joos ko po!', esp: '¡Yus ko po!', sting: () => horn([[220, 220, 0, .16], [220, 220, .2, .16], [175, 170, .42, 1]]) },
+                { text: 'Hala ka!', file: 'hala-ka.mp3', say: 'Hah-lah kah!', sting: () => { tone('square', 300, 700, 0, .3, .06); tone('square', 700, 300, .32, .3, .06); } },
+                { text: 'Bye-bye na!', file: 'bye-bye-na.mp3', say: 'Bye bye nah!', sting: () => playEffect('🎢 Sipol') },
+                { text: 'Sayang naman!', file: 'sayang-naman.mp3', say: 'Sah-yahng nah-mahn!', sting: () => horn([[440, 415, 0, .3], [392, 370, .34, .3], [330, 240, .68, .8]]) },
+                { text: 'Ay naku po!', file: 'ay-naku-po.mp3', say: 'Eye nah-koo po!', sting: () => playEffect('🦆 Quack') },
+                { text: 'Uwi na, uy!', file: 'uwi-na.mp3', say: 'Oo-wee nah, ooy!', sting: () => playEffect('😂 Tawa') }
+            ];
+            // Where each line's sound currently comes from
+            function showSource(t) {
+                if (t.badge) t.badge.textContent = t.mine ? 'your recording' : t.ready ? 'mp3 ✔' : 'computer voice';
+            }
+            function horn(notes) { notes.forEach(([from, to, at, len]) => brass(from, to, at, len, .11)); }
+            const sting = t => { if (state.soundOn) { try { t.sting(); } catch (e) { } } };
+
+            TAUNTS.forEach(t => {
+                t.audio = new Audio(t.file);
+                // loadedmetadata fires on phones too, where full preloading is often skipped
+                t.audio.preload = 'auto';
+                t.audio.addEventListener('loadedmetadata', () => { t.ready = true; showSource(t); });
+                t.audio.addEventListener('error', () => { t.ready = false; showSource(t); });
+            });
+
+            const banner = document.createElement('div');
+            banner.id = 'taunt';
+            els.drawOverlay.appendChild(banner);
+            let last = null, timer = null;
+
+            function stop() {
+                clearTimeout(timer);
+                TAUNTS.forEach(t => { t.audio.pause(); t.mine?.pause(); });
+            }
+
+            // Filipino voice first; Indonesian and Malay read Filipino words well too
+            function shoutVoice(text, say, esp) {
+                const all = window.speechSynthesis.getVoices();
+                const find = re => all.filter(v => re.test(v.lang)).sort((a, b) => voiceScore(b) - voiceScore(a))[0];
+                const local = find(/^(fil|tl)/i) || find(/^(id|ms)/i);
+                if (local) return [local, text];
+                const spanish = find(/^es/i);
+                if (spanish) return [spanish, esp || text];
+                return [pickBestVoice(), say];
+            }
+            function speak(text, say, esp, onstart) {
+                const [voice, words] = shoutVoice(text, say, esp);
+                const u = new SpeechSynthesisUtterance(words);
+                if (voice) { u.voice = voice; u.lang = voice.lang; }
+                u.rate = 1; u.pitch = 1.05;
+                if (onstart) u.onstart = onstart;
+                speechSynthesis.speak(u);   // queued behind the number
+            }
+
+            // afterNumber: let "Number 12" finish first
+            function play(t, afterNumber) {
+                stop();
+                if (!state.soundOn) return;
+                const clip = t.mine || (t.ready ? t.audio : null);
+                if (clip) {
+                    timer = setTimeout(() => {
+                        if (!state.soundOn) return;
+                        clip.currentTime = 0;
+                        clip.play().catch(() => {   // blocked or broken file: use the device voice
+                            if (window.speechSynthesis) speak(t.text, t.say, t.esp);
+                        });
+                    }, afterNumber ? 1100 : 0);
+                } else if ('speechSynthesis' in window) {
+                    // the sting follows the words so they stay clear
+                    speak(t.text, t.say, t.esp, () => { timer = setTimeout(() => sting(t), 800); });
+                } else sting(t);
+            }
+
+            function random() {
+                const pool = TAUNTS.filter(t => t !== last);
+                return last = pool[cryptoRandomInt(pool.length)];
+            }
+
+            const panel = document.getElementById('soundboard'), toggle = document.getElementById('btn-funny');
+            const openPanel = open => { panel.hidden = !open; toggle.setAttribute('aria-expanded', open); if (!open) stopRecording(); };
+            toggle.addEventListener('click', () => openPanel(panel.hidden));
+            document.getElementById('btn-funny-close').addEventListener('click', () => openPanel(false));
+            window.addEventListener('keydown', e => { if (e.key === 'Escape') openPanel(false); });
+
+            const button = (label, cls, onclick) => {
+                const b = document.createElement('button');
+                b.type = 'button'; b.className = cls + ' btn-bounce border'; b.textContent = label; b.onclick = onclick;
+                return b;
+            };
+            Object.keys(EFFECTS).forEach(name =>
+                document.getElementById('board-effects').appendChild(button(name, 'recall-btn', () => playEffect(name))));
+
+            // ── Record your own voices (saved on this device) ──
+            let db = null, recorder = null;
+            const canRecord = !!(navigator.mediaDevices?.getUserMedia && window.MediaRecorder);
+            const store = mode => db.transaction('voices', mode).objectStore('voices');
+            function useClip(t, blob) {
+                if (t.mine) { t.mine.pause(); URL.revokeObjectURL(t.mine.src); }
+                t.mine = blob ? new Audio(URL.createObjectURL(blob)) : null;
+                if (t.del) t.del.hidden = !blob;
+                if (t.rec) t.rec.textContent = blob ? '✅' : '🎙';
+                showSource(t);
+            }
+            function stopRecording() { if (recorder?.state === 'recording') recorder.stop(); }
+            async function record(t) {
+                if (recorder) { stopRecording(); return; }
+                recorder = 'starting';
+                try {
+                    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                    const parts = [];
+                    recorder = new MediaRecorder(stream);
+                    recorder.ondataavailable = e => parts.push(e.data);
+                    recorder.onstop = () => {
+                        stream.getTracks().forEach(x => x.stop());
+                        const blob = new Blob(parts, { type: recorder.mimeType });
+                        recorder = null;
+                        useClip(t, blob);
+                        try { db && store('readwrite').put(blob, t.file); } catch (e) { }
+                    };
+                    stop(); window.speechSynthesis?.cancel();
+                    recorder.start();
+                    t.rec.textContent = '⏹';
+                    const mine = recorder;
+                    setTimeout(() => { if (recorder === mine) stopRecording(); }, 4000);
+                } catch (e) {
+                    recorder = null;
+                    document.getElementById('record-help').textContent = 'Microphone not available. Allow microphone access and try again.';
+                }
+            }
+
+            const board = document.getElementById('board-voices');
+            TAUNTS.forEach(t => {
+                const group = document.createElement('span');
+                group.className = 'voice-group';
+                group.appendChild(button(t.text, 'shuffle-btn', () => { window.speechSynthesis?.cancel(); play(t, false); }));
+                if (canRecord) {
+                    t.rec = button('🎙', 'undo-btn', () => record(t));
+                    t.rec.setAttribute('aria-label', 'Record ' + t.text);
+                    t.del = button('✕', 'undo-btn', () => { useClip(t, null); try { db && store('readwrite').delete(t.file); } catch (e) { } });
+                    t.del.setAttribute('aria-label', 'Delete recording of ' + t.text);
+                    t.del.hidden = true;
+                    group.append(t.rec, t.del);
+                }
+                t.badge = document.createElement('small');
+                t.badge.className = 'dm-text-muted';
+                group.appendChild(t.badge);
+                showSource(t);
+                board.appendChild(group);
+            });
+
+            // ── Audio check: plays every line in turn and reports what happened ──
+            const status = document.getElementById('check-status'), checkBtn = document.getElementById('btn-check');
+            let checkRun = 0;
+            const wait = ms => new Promise(r => setTimeout(r, ms));
+            function playAndReport(t) {
+                return new Promise(resolve => {
+                    const clip = t.mine || (t.ready ? t.audio : null);
+                    const limit = setTimeout(() => resolve(false), 7000);
+                    const done = ok => { clearTimeout(limit); resolve(ok); };
+                    if (clip) {
+                        clip.currentTime = 0;
+                        clip.onended = () => done(true);
+                        clip.play().catch(() => done(false));
+                    } else if (window.speechSynthesis) {
+                        const [voice, words] = shoutVoice(t.text, t.say, t.esp);
+                        const u = new SpeechSynthesisUtterance(words);
+                        if (voice) { u.voice = voice; u.lang = voice.lang; }
+                        u.onend = () => done(true); u.onerror = () => done(false);
+                        speechSynthesis.speak(u);
+                    } else done(false);
+                });
+            }
+            function endCheck(message) {
+                checkRun++;
+                stop(); window.speechSynthesis?.cancel();
+                checkBtn.textContent = '▶ Test all voices';
+                status.textContent = message;
+            }
+            checkBtn.onclick = async () => {
+                if (checkBtn.textContent.startsWith('⏹')) { endCheck('Test stopped.'); return; }
+                if (!state.soundOn) { status.textContent = 'Sound is Off. Turn it On at the top of the page first.'; return; }
+                endCheck(''); const run = checkRun, failed = [];
+                checkBtn.textContent = '⏹ Stop test';
+                for (const t of TAUNTS) {
+                    status.textContent = `Playing: ${t.text} (${t.badge.textContent})`;
+                    const ok = await playAndReport(t);
+                    if (run !== checkRun) return;
+                    if (!ok) failed.push(t.text);
+                    await wait(400);
+                    if (run !== checkRun) return;
+                }
+                const files = TAUNTS.filter(t => t.ready).length;
+                endCheck(`${files} of ${TAUNTS.length} mp3 files found. Winner audio ${window.winnerClipReady ? 'found' : 'not found'}. ` +
+                    (failed.length ? `Did not play: ${failed.join(', ')}` : 'All lines played without errors.'));
+            };
+            document.getElementById('btn-funny-close').addEventListener('click', () => endCheck(''));
+            document.getElementById('record-help').textContent = canRecord
+                ? 'For real voices: tap 🎙, shout the words, tap ⏹. ✕ removes a recording.' : '';
+            try {
+                const open = indexedDB.open('number-draw-voices', 1);
+                open.onupgradeneeded = () => open.result.createObjectStore('voices');
+                open.onsuccess = () => {
+                    db = open.result;
+                    TAUNTS.forEach(t => { store('readonly').get(t.file).onsuccess = e => { if (e.target.result) useClip(t, e.target.result); }; });
+                };
+            } catch (e) { }
+
+            // Suspense when only a few numbers are left
+            function countdown() {
+                const words = { 3: ['Tatlo na lang!', 'Taht-lo nah lahng!'], 2: ['Dalawa na lang!', 'Dah-lah-wah nah lahng!'] }[getUncalled().length];
+                if (!words || !state.soundOn) return;
+                banner.textContent += ' ' + words[0];
+                playEffect('💓 Kaba');
+                if (window.speechSynthesis) speak(words[0], words[1]);
+            }
+
+            const baseStart = startShuffle;
+            startShuffle = mode => {
+                baseStart(mode);
+                if (mode === 'draw') playEffect(['🥁 Drumroll', '🌀 Boing', '🎢 Sipol'][cryptoRandomInt(3)]);
+            };
+
+            const baseOverlay = showDrawOverlay;
+            showDrawOverlay = num => {
+                if (getUncalled().length) {
+                    const t = random();
+                    banner.textContent = t.text;
+                    play(t, true);
+                    countdown();
+                } else { stop(); banner.textContent = ''; }
+                return baseOverlay(num);
+            };
+            const baseToggle = toggleBoardTile;
+            toggleBoardTile = num => {
+                const before = state.calledHistory.length;
+                baseToggle(num);
+                if (state.calledHistory.length > before && getUncalled().length) play(random(), true);
+            };
+            els.btnSound.addEventListener('click', () => { if (!state.soundOn) stop(); });
+        })();
+    </script>
+</body>
+
+</html>
