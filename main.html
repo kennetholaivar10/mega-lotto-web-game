@@ -2562,9 +2562,23 @@
                 };
                 if (!state.soundOn) { /* muted */ }
                 else if (window.winnerClipReady) {
-                    window.speechSynthesis?.cancel();
-                    winnerClip.currentTime = 0;
-                    winnerClip.play().catch(builtIn);
+                    // Say the winning number first, then play your ending audio
+                    let started = false;
+                    const playClip = () => {
+                        if (started || !box.isConnected || !state.soundOn) return;
+                        started = true;
+                        winnerClip.currentTime = 0;
+                        winnerClip.play().catch(builtIn);
+                    };
+                    if (window.speechSynthesis) {
+                        window.speechSynthesis.cancel();
+                        const u = new SpeechSynthesisUtterance(`Number ${num} is the winner!`);
+                        const v = selectedVoice || pickBestVoice(); if (v) u.voice = v;
+                        u.rate = .95;
+                        u.onend = u.onerror = playClip;
+                        window.speechSynthesis.speak(u);
+                        setTimeout(playClip, 5000);   // in case the voice never reports finishing
+                    } else playClip();
                 } else builtIn();
 
                 if (calm) return;
