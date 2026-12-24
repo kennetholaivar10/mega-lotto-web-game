@@ -1447,6 +1447,12 @@
                     <i id="icon-sound" class="fa-solid fa-volume-high text-teal-500"></i>
                     <span id="label-sound">On</span>
                 </button>
+                <button id="btn-volume" type="button" title="Adjust volume" aria-expanded="false"
+                    class="icon-btn px-3 py-1.5 rounded-xl font-semibold transition flex items-center gap-1.5 btn-bounce whitespace-nowrap"
+                    style="font-size:clamp(.7rem,1.5vw,.875rem)">
+                    <i class="fa-solid fa-sliders"></i>
+                    <span>Volume</span>
+                </button>
                 <button id="btn-darkmode" title="Toggle Dark Mode"
                     class="icon-btn px-3 py-1.5 rounded-xl font-semibold transition flex items-center gap-1.5 btn-bounce whitespace-nowrap"
                     style="font-size:clamp(.7rem,1.5vw,.875rem)">
@@ -1465,6 +1471,22 @@
                     <i class="fa-solid fa-rotate-right text-xs"></i>
                     <span>Reset</span>
                 </button>
+            </div>
+
+            <!-- Volume Drawer -->
+            <div id="volume-drawer"
+                class="custom-drawer-sep hidden w-full pt-2 mt-1 border-t flex-wrap items-center justify-end gap-x-6 gap-y-2"
+                style="font-size:clamp(.7rem,1.5vw,.875rem)">
+                <label class="dm-text-secondary font-semibold flex items-center gap-2">
+                    <span class="w-28">Sound effects</span>
+                    <input id="vol-sfx" type="range" min="0" max="100" step="1" class="w-40 accent-teal-600">
+                    <output id="vol-sfx-out" class="w-10 text-right tabular-nums"></output>
+                </label>
+                <label class="dm-text-secondary font-semibold flex items-center gap-2">
+                    <span class="w-28">Number caller</span>
+                    <input id="vol-caller" type="range" min="0" max="100" step="1" class="w-40 accent-teal-600">
+                    <output id="vol-caller-out" class="w-10 text-right tabular-nums"></output>
+                </label>
             </div>
 
             <!-- Custom Range Drawer -->
@@ -1657,7 +1679,9 @@
             autoStopShuffle: true,
             recentCount: 5,
             darkMode: false,
-            boardLocked: false
+            boardLocked: false,
+            sfxVolume: 1,
+            callerVolume: 1
         };
 
         let selectedVoice = null, ballPool = [], isShuffling = false;
@@ -1767,6 +1791,8 @@
                     calledHistory: Array.isArray(p.calledHistory)
                         ? [...new Set(p.calledHistory)].filter(n => Number.isInteger(n) && n >= p.min && n <= p.max) : [],
                     boardLocked: p.boardLocked === true,
+                    sfxVolume: typeof p.sfxVolume === 'number' ? Math.min(1, Math.max(0, p.sfxVolume)) : 1,
+                    callerVolume: typeof p.callerVolume === 'number' ? Math.min(1, Math.max(0, p.callerVolume)) : 1,
                     soundOn: typeof p.soundOn === 'boolean' ? p.soundOn : state.soundOn,
                     autoStopShuffle: typeof p.autoStopShuffle === 'boolean' ? p.autoStopShuffle : state.autoStopShuffle,
                     recentCount: typeof p.recentCount === 'number' ? Math.min(10, Math.max(1, p.recentCount)) : state.recentCount,
@@ -1795,6 +1821,7 @@
                 if (shakeFileFailed) { synthClack(); return; }
                 if (shakeAudio.paused) {
                     shakeAudio.currentTime = 0;
+                    shakeAudio.volume = state.sfxVolume;
                     shakeAudio.play().catch(() => { shakeFileFailed = true; });
                 }
             } catch (e) { }
@@ -1807,7 +1834,7 @@
             src.buffer = buf;
             filter.type = 'bandpass';
             filter.frequency.value = 1200 + Math.random() * 1800;
-            gain.gain.value = .25;
+            gain.gain.value = .25 * state.sfxVolume;
             src.connect(filter); filter.connect(gain); gain.connect(ctx.destination);
             src.start();
         }
@@ -1827,7 +1854,7 @@
                     osc.type = 'sine';
                     osc.frequency.setValueAtTime(freq, now + i * .065);
                     g.gain.setValueAtTime(.001, now + i * .065);
-                    g.gain.linearRampToValueAtTime(.11, now + i * .065 + .015);
+                    g.gain.linearRampToValueAtTime(.11 * state.sfxVolume, now + i * .065 + .015);
                     g.gain.exponentialRampToValueAtTime(.001, now + i * .065 + .35);
                     osc.connect(g); g.connect(ctx.destination);
                     osc.start(now + i * .065); osc.stop(now + i * .065 + .38);
@@ -1851,17 +1878,34 @@
             if (!('speechSynthesis' in window)) return null;
             const vs = window.speechSynthesis.getVoices() || [];
             const english = vs.filter(v => /^en/i.test(v.lang)).sort((a, b) => voiceScore(b) - voiceScore(a));
-            return english[0] || vs[0] || null;
+            // On-device voices first: online ones can drop out and switch mid-game
+            return english.find(v => v.localService) || english[0] || null;
         }
-        if ('speechSynthesis' in window) window.speechSynthesis.onvoiceschanged = () => { selectedVoice = pickBestVoice(); };
+        // One caller voice, chosen once and remembered on this device
+        const VOICE_KEY = 'number_draw_voice';
+        function callerVoice() {
+            if (selectedVoice || !('speechSynthesis' in window)) return selectedVoice;
+            let saved = null;
+            try { saved = localStorage.getItem(VOICE_KEY); } catch (e) { }
+            if (saved) {
+                // if it has not loaded yet, try again at the next call
+                selectedVoice = window.speechSynthesis.getVoices().find(v => v.voiceURI === saved) || null;
+            } else {
+                selectedVoice = pickBestVoice();
+                if (selectedVoice) try { localStorage.setItem(VOICE_KEY, selectedVoice.voiceURI); } catch (e) { }
+            }
+            return selectedVoice;
+        }
+        if ('speechSynthesis' in window) window.speechSynthesis.onvoiceschanged = () => { callerVoice(); };
         function speakNumber(n) {
             if (!state.soundOn || !('speechSynthesis' in window)) return;
             try {
                 window.speechSynthesis.cancel();
                 const u = new SpeechSynthesisUtterance(`Number ${n}`);
-                if (!selectedVoice) selectedVoice = pickBestVoice();
-                if (selectedVoice) u.voice = selectedVoice;
-                u.rate = .95; u.pitch = 1; window.speechSynthesis.speak(u);
+                const voice = callerVoice() || pickBestVoice();
+                if (voice) u.voice = voice;
+                u.lang = voice ? voice.lang : 'en-US';
+                u.volume = state.callerVolume; u.rate = .95; u.pitch = 1; window.speechSynthesis.speak(u);
             } catch (e) { }
         }
 
@@ -2091,14 +2135,20 @@
 
         // ── Commit ─────────────────────────────────────────────────────────────
         function commitNumber(num, confetti = false) {
+            // Keep the preview ball synchronized with the number being called.
+            // Update it BEFORE showing the announcement overlay so the old number
+            // is never left visible behind the newly called number.
             previewNumber = num;
             state.calledHistory.push(num);
             ballPool = ballPool.filter(n => n !== num);
             lastAnimatedNum = num;
-            saveState(); playChime(); speakNumber(num);
-            // Show big pop overlay, then update the board after it dismisses
+            saveState();
+            renderHeroBall(true);
+            playChime();
+            speakNumber(num);
+            // Show big pop overlay; refresh the board/history after it dismisses.
             showDrawOverlay(num).then(() => {
-                renderAll(true);
+                renderAll(false);
                 if (confetti) triggerBallCelebration();
             });
         }
@@ -2384,6 +2434,28 @@
         }
         els.btnDarkmode.addEventListener('click', toggleDarkMode);
 
+        // ── Volume ─────────────────────────────────────────────────────────────
+        const volumeDrawer = document.getElementById('volume-drawer'), btnVolume = document.getElementById('btn-volume');
+        btnVolume.addEventListener('click', () => {
+            const open = volumeDrawer.classList.toggle('hidden') === false;
+            volumeDrawer.classList.toggle('flex', open);
+            btnVolume.setAttribute('aria-expanded', open);
+        });
+        function setupVolume(key, stateKey, preview) {
+            const slider = document.getElementById(`vol-${key}`), out = document.getElementById(`vol-${key}-out`);
+            const show = () => { slider.value = Math.round(state[stateKey] * 100); out.textContent = `${slider.value}%`; };
+            slider.addEventListener('input', () => {
+                state[stateKey] = slider.value / 100;
+                out.textContent = `${slider.value}%`;
+                if (sfxNodes) sfxNodes.out.gain.value = .8 * state.sfxVolume;
+                saveState();
+            });
+            slider.addEventListener('change', preview);   // sample at the new level
+            window.addEventListener('load', show);   // after saved settings are loaded
+        }
+        setupVolume('sfx', 'sfxVolume', () => playEffect('🌀 Boing'));
+        setupVolume('caller', 'callerVolume', () => speakNumber(state.calledHistory.at(-1) ?? state.min));
+
         // ── Fullscreen ─────────────────────────────────────────────────────────
         function isFull() { return !!(document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement || document.msFullscreenElement); }
         function updateFsIcon() { els.iconFullscreen.className = isFull() ? 'fa-solid fa-compress text-teal-500' : 'fa-solid fa-expand'; }
@@ -2564,23 +2636,16 @@
                     saveState(); renderAll(false);
                 };
 
-                // Built-in trumpet and announcement, used only if your audio can't play
+                // Built-in trumpet and applause, used only if your audio can't play
                 const builtIn = () => {
                     if (!box.isConnected) return;
                     fanfare();
-                    setTimeout(() => {   // announce after the trumpet
-                        if (!box.isConnected || !state.soundOn || !window.speechSynthesis) return;
-                        window.speechSynthesis.cancel();
-                        const u = new SpeechSynthesisUtterance(`Congratulations! Number ${num} is the winner!`);
-                        const v = selectedVoice || pickBestVoice(); if (v) u.voice = v;
-                        u.pitch = 1.2;
-                        window.speechSynthesis.speak(u);
-                    }, 2200);
                 };
                 if (!state.soundOn) { /* muted */ }
                 else if (window.winnerClipReady) {
                     window.speechSynthesis?.cancel();
                     winnerClip.currentTime = 0;
+                    winnerClip.volume = state.sfxVolume;
                     winnerClip.play().catch(builtIn);
                 } else builtIn();
 
@@ -2623,12 +2688,12 @@
                 const d = ir.getChannelData(c);
                 for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3);
             }
-            room.buffer = ir; wet.gain.value = .18; out.gain.value = .8;
+            room.buffer = ir; wet.gain.value = .18; out.gain.value = .8 * state.sfxVolume;
             input.connect(comp); input.connect(room); room.connect(wet); wet.connect(comp);
             comp.connect(out); out.connect(ctx.destination);
             const noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate), n = noiseBuf.getChannelData(0);
             for (let i = 0; i < n.length; i++) n[i] = Math.random() * 2 - 1;
-            return sfxNodes = { ctx, input, noiseBuf };
+            return sfxNodes = { ctx, input, noiseBuf, out };
         }
         function envelope(at, len, vol, attack = .012) {
             const { ctx, input } = sfxBus(), t = ctx.currentTime + at, g = ctx.createGain();
@@ -2737,7 +2802,7 @@
             ];
             // Where each line's sound currently comes from
             function showSource(t) {
-                if (t.badge) t.badge.textContent = t.mine ? 'your recording' : t.ready ? 'mp3 ✔' : 'computer voice';
+                if (t.badge) t.badge.textContent = t.mine ? 'your recording' : t.ready ? 'mp3 ✔' : 'no mp3';
             }
             function horn(notes) { notes.forEach(([from, to, at, len]) => brass(from, to, at, len, .11)); }
             const sting = t => { if (state.soundOn) { try { t.sting(); } catch (e) { } } };
@@ -2758,44 +2823,23 @@
             function stop() {
                 clearTimeout(timer);
                 TAUNTS.forEach(t => { t.audio.pause(); t.mine?.pause(); });
+                Object.values(FINALS).forEach(f => f.audio.pause());
             }
 
-            // Filipino voice first; Indonesian and Malay read Filipino words well too
-            function shoutVoice(text, say, esp) {
-                const all = window.speechSynthesis.getVoices();
-                const find = re => all.filter(v => re.test(v.lang)).sort((a, b) => voiceScore(b) - voiceScore(a))[0];
-                const local = find(/^(fil|tl)/i) || find(/^(id|ms)/i);
-                if (local) return [local, text];
-                const spanish = find(/^es/i);
-                if (spanish) return [spanish, esp || text];
-                return [pickBestVoice(), say];
-            }
-            function speak(text, say, esp, onstart) {
-                const [voice, words] = shoutVoice(text, say, esp);
-                const u = new SpeechSynthesisUtterance(words);
-                if (voice) { u.voice = voice; u.lang = voice.lang; }
-                u.rate = 1; u.pitch = 1.05;
-                if (onstart) u.onstart = onstart;
-                speechSynthesis.speak(u);   // queued behind the number
-            }
-
+            // Voice lines come from files or your recordings only: no computer voice.
             // afterNumber: let "Number 12" finish first
-            function play(t, afterNumber) {
+            function play(t, afterNumber, then) {
                 stop();
                 if (!state.soundOn) return;
                 const clip = t.mine || (t.ready ? t.audio : null);
-                if (clip) {
-                    timer = setTimeout(() => {
-                        if (!state.soundOn) return;
-                        clip.currentTime = 0;
-                        clip.play().catch(() => {   // blocked or broken file: use the device voice
-                            if (window.speechSynthesis) speak(t.text, t.say, t.esp);
-                        });
-                    }, afterNumber ? 1100 : 0);
-                } else if ('speechSynthesis' in window) {
-                    // the sting follows the words so they stay clear
-                    speak(t.text, t.say, t.esp, () => { timer = setTimeout(() => sting(t), 800); });
-                } else sting(t);
+                if (!clip) { timer = setTimeout(() => { sting(t); then?.(); }, afterNumber ? 1100 : 0); return; }
+                timer = setTimeout(() => {
+                    if (!state.soundOn) return;
+                    clip.currentTime = 0;
+                    clip.onended = then || null;
+                    clip.volume = state.sfxVolume;
+                    clip.play().catch(() => { sting(t); then?.(); });   // blocked or broken file
+                }, afterNumber ? 1100 : 0);
             }
 
             function random() {
@@ -2887,13 +2931,8 @@
                     if (clip) {
                         clip.currentTime = 0;
                         clip.onended = () => done(true);
+                        clip.volume = state.sfxVolume;
                         clip.play().catch(() => done(false));
-                    } else if (window.speechSynthesis) {
-                        const [voice, words] = shoutVoice(t.text, t.say, t.esp);
-                        const u = new SpeechSynthesisUtterance(words);
-                        if (voice) { u.voice = voice; u.lang = voice.lang; }
-                        u.onend = () => done(true); u.onerror = () => done(false);
-                        speechSynthesis.speak(u);
                     } else done(false);
                 });
             }
@@ -2933,12 +2972,36 @@
             } catch (e) { }
 
             // Suspense when only a few numbers are left
+            // An mp3 with this name is used if present; otherwise the caller's AI voice says it
+            const FINALS = {
+                3: { text: 'Tatlo na lang!', say: 'Taht-lo nah lahng!', file: 'tatlo-na-lang.mp3' },
+                2: { text: 'Dalawa na lang!', say: 'Dah-lah-wah nah lahng!', file: 'dalawa-na-lang.mp3' }
+            };
+            Object.values(FINALS).forEach(f => {
+                f.audio = new Audio(f.file);
+                f.audio.preload = 'auto';
+                f.audio.addEventListener('loadedmetadata', () => { f.ready = true; });
+            });
+            function sayFinal(f) {
+                if (!state.soundOn) return;
+                const speakIt = () => {
+                    if (!window.speechSynthesis) return;
+                    const u = new SpeechSynthesisUtterance(f.say), voice = callerVoice() || pickBestVoice();
+                    if (voice) u.voice = voice;
+                    u.lang = voice ? voice.lang : 'en-US';
+                    u.rate = .95; u.volume = state.callerVolume;
+                    speechSynthesis.speak(u);
+                };
+                if (f.ready) { f.audio.volume = state.callerVolume; f.audio.currentTime = 0; f.audio.play().catch(speakIt); }
+                else speakIt();
+            }
+
             function countdown() {
-                const words = { 3: ['Tatlo na lang!', 'Taht-lo nah lahng!'], 2: ['Dalawa na lang!', 'Dah-lah-wah nah lahng!'] }[getUncalled().length];
-                if (!words || !state.soundOn) return;
-                banner.textContent += ' ' + words[0];
+                const f = FINALS[getUncalled().length];
+                if (!f || !state.soundOn) return null;
+                banner.textContent += ' ' + f.text;
                 playEffect('💓 Kaba');
-                if (window.speechSynthesis) speak(words[0], words[1]);
+                return () => sayFinal(f);   // spoken after the voice line
             }
 
             const baseStart = startShuffle;
@@ -2952,8 +3015,7 @@
                 if (getUncalled().length) {
                     const t = random();
                     banner.textContent = t.text;
-                    play(t, true);
-                    countdown();
+                    play(t, true, countdown());
                 } else { stop(); banner.textContent = ''; }
                 return baseOverlay(num);
             };
