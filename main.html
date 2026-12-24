@@ -2900,10 +2900,11 @@
             }
 
             const board = document.getElementById('board-voices');
-            TAUNTS.forEach(t => {
+            TAUNTS.forEach((t, i) => {
+                const key = (i + 1) % 10;   // keyboard shortcut: 1–9, then 0
                 const group = document.createElement('span');
                 group.className = 'voice-group';
-                group.appendChild(button(t.text, 'shuffle-btn', () => { window.speechSynthesis?.cancel(); play(t, false); }));
+                group.appendChild(button(`${key} · ${t.text}`, 'shuffle-btn', () => { window.speechSynthesis?.cancel(); play(t, false); }));
                 if (canRecord) {
                     t.rec = button('🎙', 'undo-btn', () => record(t));
                     t.rec.setAttribute('aria-label', 'Record ' + t.text);
@@ -2917,6 +2918,16 @@
                 group.appendChild(t.badge);
                 showSource(t);
                 board.appendChild(group);
+            });
+
+            // ── Keys 1–9 and 0 play the ten voice lines ──
+            window.addEventListener('keydown', e => {
+                if (!/^[0-9]$/.test(e.key) || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+                const el = document.activeElement;   // don't fire while typing a number
+                if (el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && el.type !== 'range')) return;
+                if (recorder || !els.confirmModal.classList.contains('hidden')) return;
+                e.preventDefault();
+                play(TAUNTS[(Number(e.key) + 9) % 10], false);
             });
 
             // ── Audio check: plays every line in turn and reports what happened ──
